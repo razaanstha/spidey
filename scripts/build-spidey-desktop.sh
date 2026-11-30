@@ -13,6 +13,7 @@ case "${1:-}" in
   *) printf '%s\n' 'Usage: bash scripts/build-spidey-desktop.sh [--open|--test-renderer]' >&2; exit 2 ;;
 esac
 
+export MACOSX_DEPLOYMENT_TARGET=14.0
 cargo_bin="$(command -v cargo)"
 if [[ "${1:-}" != --test-renderer ]]; then
   (cd -- "$root" && CARGO_TARGET_DIR="$root/target" "$cargo_bin" +1.98.1 build --release --locked -p spider-native)
@@ -34,6 +35,9 @@ if [[ "${1:-}" == --test-renderer ]]; then
   exit 0
 fi
 
+metadata="$(node "$root/scripts/release-version.mjs")"
+read -r version build <<< "$metadata"
+
 dist="$desktop/dist"
 mkdir -p -- "$dist"
 staging="$(mktemp -d "$dist/.stage.XXXXXXXX")"
@@ -46,6 +50,8 @@ xcrun swiftc -swift-version 6 -parse-as-library -O -target arm64-apple-macosx14.
   -module-cache-path "$desktop/target/swift-module-cache" \
   "$desktop/render-webkit.swift" -o "$app/Contents/MacOS/spidey-webkit"
 install -m 644 "$desktop/Info.plist" "$app/Contents/Info.plist"
+/usr/bin/plutil -replace CFBundleShortVersionString -string "${version%%-*}" "$app/Contents/Info.plist"
+/usr/bin/plutil -replace CFBundleVersion -string "$build" "$app/Contents/Info.plist"
 license_dir="$app/Contents/Resources/Licenses"
 mkdir -p -- "$license_dir"
 install -m 644 "$root/LICENSE" "$license_dir/Spidey-LICENSE.txt"

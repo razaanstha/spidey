@@ -1,6 +1,7 @@
 {
   "name": "spidey-desktop",
   "version": "0.1.0",
+  "spideyBuild": 1,
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -9,6 +10,7 @@
   },
   "scripts": {
     "build": "bash scripts/build-spidey-desktop.sh",
+    "bundle": "npm run build && bash scripts/bundle-spidey-desktop.sh",
     "open": "bash scripts/build-spidey-desktop.sh --open",
     "test": "node apps/desktop/tests/packaged-smoke.mjs && node apps/desktop/tests/projects-smoke.mjs && node apps/desktop/tests/window-smoke.mjs && node apps/desktop/tests/dropdown-smoke.mjs && node apps/desktop/tests/favicon-smoke.mjs && node apps/desktop/tests/workspace-controls-smoke.mjs",
     "test:rust": "cargo +1.98.1 test --locked --workspace && bash scripts/build-spidey-desktop.sh --test-renderer",

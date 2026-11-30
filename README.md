@@ -61,6 +61,10 @@ The results table scrolls through the full filtered result set. SQLite serves bo
 
 The desktop binary accepts Rune’s `--snap`, `--tree`, and `--script` tooling. For a deterministic populated workspace, use `--scene inspector` with a snapshot or tree capture. It loads the bundled visual fixture.
 
+## Releases
+
+Run `npm run bundle` to build a versioned Apple Silicon ZIP and SHA-256 checksum for local testing. GitHub Actions also packages the app and prepares notarized release drafts from version tags. [Release setup](docs/releasing.md)
+
 ## License
 
 The project uses the MIT license. Notices for the Rune palette, icons, fonts, and scripting runtime ship in the app bundle and are kept in `apps/desktop/assets`. [MIT license](LICENSE)
