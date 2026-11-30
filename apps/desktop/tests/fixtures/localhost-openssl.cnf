@@ -1,0 +1,9 @@
+[req]
+distinguished_name = fixture_dn
+x509_extensions = fixture_ext
+
+[fixture_dn]
+commonName = Common Name
+
+[fixture_ext]
+subjectAltName = DNS:localhost,IP:127.0.0.1,IP:::1

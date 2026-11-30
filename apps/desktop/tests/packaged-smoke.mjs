@@ -420,10 +420,11 @@ try {
 
   const tlsKey = join(data, 'dev.key');
   const tlsCert = join(data, 'dev.crt');
+  const tlsConfig = fileURLToPath(new URL('./fixtures/localhost-openssl.cnf', import.meta.url));
   execFileSync('openssl', [
-    'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', tlsKey, '-out', tlsCert,
-    '-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1,IP:::1',
-  ], { env: { ...process.env, OPENSSL_CONF: '/dev/null' }, stdio: 'ignore' });
+    'req', '-config', tlsConfig, '-x509', '-newkey', 'rsa:2048', '-nodes',
+    '-keyout', tlsKey, '-out', tlsCert, '-days', '1', '-subj', '/CN=localhost',
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
   const httpsRequests = [];
   httpsFixture = createHttpsServer({ key: await readFile(tlsKey), cert: await readFile(tlsCert) }, (req, res) => {
     httpsRequests.push(req.url);
