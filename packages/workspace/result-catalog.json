@@ -1,0 +1,1609 @@
+{
+  "source": "https://www.screamingfrog.co.uk/seo-spider/user-guide/tabs/",
+  "referenceVersion": "24.3",
+  "retrievedAt": "2026-10-19",
+  "tabs": [
+    {
+      "id": "internal",
+      "label": "Internal",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Status Code",
+        "Status",
+        "Indexability",
+        "Indexability Status",
+        "Title 1",
+        "Title 1 Length",
+        "Title 1 Pixel Width",
+        "Meta Description 1",
+        "Meta Description Length 1",
+        "Meta Description Pixel Width",
+        "Meta Keyword 1",
+        "Meta Keywords Length",
+        "H1-1",
+        "H1-1 Length",
+        "H2-1",
+        "H2-1 Length",
+        "Meta Robots 1",
+        "X-Robots-Tag 1",
+        "Meta Refresh 1",
+        "Canonical Link Element",
+        "rel=“next” 1",
+        "rel=“prev” 1",
+        "HTTP rel=“next” 1",
+        "HTTP rel=“prev” 1",
+        "Size",
+        "Transferred",
+        "Total Transferred",
+        "Word Count",
+        "Text Ratio",
+        "Crawl Depth",
+        "Folder Depth",
+        "Link Score",
+        "Inlinks",
+        "Unique Inlinks",
+        "Unique JS Inlinks",
+        "% of Total",
+        "Outlinks",
+        "Unique Outlinks",
+        "Unique JS Outlinks",
+        "External Outlinks",
+        "Unique External Outlinks",
+        "Unique External JS Outlinks",
+        "Closest Similarity Match",
+        "No. Near Duplicates",
+        "Spelling Errors",
+        "Grammar Errors",
+        "Language",
+        "Hash",
+        "Response Time",
+        "Last-Modified",
+        "Redirect URI",
+        "Redirect Type",
+        "HTTP Version",
+        "URL Encoded Address",
+        "Title 2",
+        "Meta Description 2",
+        "H1-2",
+        "H2-2"
+      ],
+      "filters": [
+        "All",
+        "HTML",
+        "JavaScript",
+        "CSS",
+        "Images",
+        "PDF",
+        "Flash",
+        "Other",
+        "Unknown"
+      ]
+    },
+    {
+      "id": "external",
+      "label": "External",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Status Code",
+        "Status",
+        "Crawl Depth",
+        "Inlinks"
+      ],
+      "filters": [
+        "All",
+        "HTML",
+        "JavaScript",
+        "CSS",
+        "Images",
+        "PDF",
+        "Flash",
+        "Other",
+        "Unknown"
+      ]
+    },
+    {
+      "id": "security",
+      "label": "Security",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Status Code",
+        "Status",
+        "Indexability",
+        "Indexability Status",
+        "Canonical Link Element 1",
+        "Canonical Link Element 2",
+        "Meta Robots 1",
+        "Meta Robots 2",
+        "X-Robots-Tag 1",
+        "X-Robots-Tag 2"
+      ],
+      "filters": [
+        "All",
+        "HTTP URLs",
+        "HTTPS URLs",
+        "Mixed Content",
+        "Form URL Insecure",
+        "Form on HTTP URL",
+        "Unsafe Cross-Origin Links",
+        "Protocol-Relative Resource Links",
+        "Missing HSTS Header",
+        "Missing Content-Security-Policy Header",
+        "Missing X-Content-Type-Options Header",
+        "Missing X-Frame-Options Header",
+        "Missing Secure Referrer-Policy Header",
+        "Bad Content Type"
+      ]
+    },
+    {
+      "id": "response-codes",
+      "label": "Response Codes",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Status Code",
+        "Status",
+        "Indexability",
+        "Indexability Status",
+        "Inlinks",
+        "Response Time",
+        "Redirect URL",
+        "Redirect Type"
+      ],
+      "filters": [
+        "All",
+        "Blocked by Robots.txt",
+        "Blocked Resource",
+        "No Response",
+        "Success (2XX)",
+        "Redirection (3XX)",
+        "Redirection (JavaScript)",
+        "Redirection (Meta Refresh)",
+        "Redirection (HTTP Refresh)",
+        "Redirect Chain",
+        "Redirect Loop",
+        "Client Error (4xx)",
+        "Server Error (5XX)"
+      ]
+    },
+    {
+      "id": "url",
+      "label": "URL",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Status Code",
+        "Status",
+        "Indexability",
+        "Indexability Status",
+        "Hash",
+        "Length",
+        "Canonical 1",
+        "URL Encoded Address"
+      ],
+      "filters": [
+        "All",
+        "Non ASCII Characters",
+        "Underscores",
+        "Uppercase",
+        "Multiple Slashes",
+        "Repetitive Path",
+        "Contains A Space",
+        "Internal Search",
+        "Parameters",
+        "Broken Bookmark",
+        "GA Tracking Parameters",
+        "Over 115 characters"
+      ]
+    },
+    {
+      "id": "page-titles",
+      "label": "Page titles",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Occurrences",
+        "Title 1",
+        "Title 2",
+        "Title 1 length",
+        "Title 2 length",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "Missing",
+        "Duplicate",
+        "Over 60 characters",
+        "Below 30 characters",
+        "Over X Pixels",
+        "Below X Pixels",
+        "Same as h1",
+        "Multiple",
+        "Outside <head>"
+      ]
+    },
+    {
+      "id": "meta-description",
+      "label": "Meta description",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Occurrences",
+        "Meta Description 1",
+        "Meta Description 2",
+        "Meta Description 1 length",
+        "Meta Description 2 length",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "Missing",
+        "Duplicate",
+        "Over 155 characters",
+        "Below 70 characters",
+        "Over X Pixels",
+        "Below X Pixels",
+        "Multiple",
+        "Outside <head>"
+      ]
+    },
+    {
+      "id": "meta-keywords",
+      "label": "Meta keywords",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Occurrences",
+        "Meta Keyword 1",
+        "Meta Keyword 2",
+        "Meta Keyword 1 length",
+        "Meta Keyword 2 length",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "Missing",
+        "Duplicate",
+        "Multiple"
+      ]
+    },
+    {
+      "id": "h1",
+      "label": "h1",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Occurrences",
+        "h1-1",
+        "h1-2",
+        "h1-length-1",
+        "h1-length-2",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "Missing",
+        "Duplicate",
+        "Over 70 characters",
+        "Multiple",
+        "Alt Text in h1",
+        "Non-sequential"
+      ]
+    },
+    {
+      "id": "h2",
+      "label": "h2",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Occurrences",
+        "h2-1",
+        "h2-2",
+        "h2-length-1",
+        "h2-length-2",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "Missing",
+        "Duplicate",
+        "Over 70 characters",
+        "Multiple",
+        "Non-sequential"
+      ]
+    },
+    {
+      "id": "content",
+      "label": "Content",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Word Count",
+        "Average Words Per Sentence",
+        "Flesch Reading Ease Score",
+        "Readability",
+        "Closest Similarity Match",
+        "No. Near Duplicates",
+        "Total Language Errors",
+        "Spelling Errors",
+        "Grammar Errors",
+        "Language",
+        "Hash",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "Exact Duplicates",
+        "Near Duplicates",
+        "Low Content Pages",
+        "Soft 404 Pages",
+        "Spelling Errors",
+        "Grammar Errors",
+        "Readability Difficult",
+        "Readability Very Difficult",
+        "Lorem Ipsum Placeholder"
+      ]
+    },
+    {
+      "id": "images",
+      "label": "Images",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Size",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "Over 100kb",
+        "Missing Alt Text",
+        "Missing Alt Attribute",
+        "Alt Text Over 100 Characters",
+        "Background Images",
+        "Missing Size Attributes",
+        "Incorrectly Sized Images"
+      ]
+    },
+    {
+      "id": "canonicals",
+      "label": "Canonicals",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Occurrences",
+        "Indexability",
+        "Indexability Status",
+        "Canonical Link Element 1",
+        "Canonical Link Element 2",
+        "HTTP Canonical 1",
+        "HTTP Canonical 2",
+        "Meta Robots 1",
+        "Meta Robots 2",
+        "X-Robots-Tag 1",
+        "X-Robots-Tag 2",
+        "rel=“next”",
+        "rel=“prev”"
+      ],
+      "filters": [
+        "All",
+        "Contains Canonical",
+        "Self Referencing",
+        "Canonicalised",
+        "Missing",
+        "Multiple",
+        "Multiple Conflicting",
+        "Non-Indexable Canonical",
+        "Canonical Is Relative",
+        "Unlinked",
+        "Invalid Attribute In Annotation",
+        "Contains Fragment URL",
+        "Outside <head>"
+      ]
+    },
+    {
+      "id": "pagination",
+      "label": "Pagination",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Occurrences",
+        "Indexability",
+        "Indexability Status",
+        "rel=“next”",
+        "rel=“prev”",
+        "Canonical Link Element 1",
+        "Canonical Link Element 2",
+        "HTTP Canonical 1",
+        "HTTP Canonical 2",
+        "Meta Robots 1",
+        "Meta Robots 2",
+        "X-Robots-Tag 1",
+        "X-Robots-Tag 2"
+      ],
+      "filters": [
+        "All",
+        "Contains Pagination",
+        "First Page",
+        "Paginated 2+ Pages",
+        "Pagination URL Not In Anchor Tag",
+        "Non-200 Pagination URL",
+        "Unlinked Pagination URL",
+        "Non-Indexable",
+        "Multiple Pagination URLs",
+        "Pagination Loop",
+        "Sequence Error"
+      ]
+    },
+    {
+      "id": "directives",
+      "label": "Directives",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Meta Robots 1",
+        "Meta Robots 2",
+        "X-Robots-Tag 1",
+        "X-Robots-Tag 2"
+      ],
+      "filters": [
+        "All",
+        "Index",
+        "Noindex",
+        "Follow",
+        "Nofollow",
+        "None",
+        "NoArchive",
+        "NoSnippet",
+        "Max-Snippet",
+        "Max-Image-Preview",
+        "Max-Video-Preview",
+        "NoODP",
+        "NoYDIR",
+        "NoImageIndex",
+        "NoTranslate",
+        "Unavailable_After",
+        "Refresh",
+        "Outside <head>"
+      ]
+    },
+    {
+      "id": "hreflang",
+      "label": "hreflang",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Title 1",
+        "Title 2",
+        "Occurrences",
+        "HTML hreflang 1",
+        "HTML hreflang 2",
+        "HTML hreflang 1 URL",
+        "HTML hreflang 2 URL",
+        "HTTP hreflang 1",
+        "HTTP hreflang 2",
+        "HTTP hreflang 1 URL",
+        "HTTP hreflang 2 URL",
+        "Sitemap hreflang 1",
+        "Sitemap hreflang 2",
+        "Sitemap hreflang 1 URL",
+        "Sitemap hreflang 2 URL"
+      ],
+      "filters": [
+        "All",
+        "Contains Hreflang",
+        "Non-200 Hreflang URLs",
+        "Unlinked Hreflang URLs",
+        "Missing Return Links",
+        "Inconsistent Language & Region Return Links",
+        "Non-Canonical Return Links",
+        "Noindex Return Links",
+        "Incorrect Language & Region Codes",
+        "Multiple Entries",
+        "Missing Self Reference",
+        "Not Using Canonical",
+        "Missing X-Default",
+        "Missing",
+        "Outside <head>"
+      ]
+    },
+    {
+      "id": "javascript",
+      "label": "JavaScript",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Status Code",
+        "Status",
+        "HTML Word Count",
+        "Rendered HTML Word Count",
+        "Word Count Change",
+        "JS Word Count %",
+        "HTML Title",
+        "Rendered HTML Title",
+        "HTML Meta Description",
+        "Rendered HTML Meta Description",
+        "HTML H1",
+        "Rendered HTML H1",
+        "HTML Canonical",
+        "Rendered HTML Canonical",
+        "HTML Meta Robots",
+        "Rendered HTML Meta Robots",
+        "Unique Inlinks",
+        "Unique JS Inlinks",
+        "Unique Outlinks",
+        "Unique JS Outlinks",
+        "Unique External Outlinks",
+        "Unique External JS Outlinks"
+      ],
+      "filters": [
+        "All",
+        "Pages with Blocked Resources",
+        "Contains JavaScript Links",
+        "Contains JavaScript Content",
+        "Noindex Only in Original HTML",
+        "Nofollow Only in Original HTML",
+        "Canonical Only in Rendered HTML",
+        "Canonical Mismatch",
+        "Page Title Only in Rendered HTML",
+        "Page Title Updated by JavaScript",
+        "Meta Description Only in Rendered HTML",
+        "Meta Description Updated by JavaScript",
+        "H1 Only in Rendered HTML",
+        "H1 Updated by JavaScript",
+        "Uses Old AJAX Crawling Scheme URLs",
+        "Uses Old AJAX Crawling Scheme Meta Fragment Tag",
+        "Pages with JavaScript Errors"
+      ]
+    },
+    {
+      "id": "links",
+      "label": "Links",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Indexability",
+        "Indexability Status",
+        "Crawl Depth",
+        "Link Score",
+        "Unique Inlinks",
+        "Unique JS Inlinks",
+        "% of Total",
+        "Outlinks",
+        "Unique Outlinks",
+        "Unique JS Outlinks",
+        "External Outlinks",
+        "Unique External Outlinks",
+        "Unique External JS Outlinks"
+      ],
+      "filters": [
+        "All",
+        "Pages With High Crawl Depth",
+        "Pages Without Internal Outlinks",
+        "Internal Nofollow Outlinks",
+        "Internal Outlinks With No Anchor Text",
+        "Non-Descriptive Anchor Text In Internal Outlinks",
+        "Pages With High External Outlinks",
+        "Pages With High Internal Outlinks",
+        "Follow & Nofollow Internal Inlinks To Page",
+        "Internal Nofollow Inlinks Only",
+        "Outlinks To Localhost",
+        "Non-Indexable Page Inlinks Only"
+      ]
+    },
+    {
+      "id": "amp",
+      "label": "AMP",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Occurrences",
+        "Indexability",
+        "Indexability Status",
+        "Title 1",
+        "Title 1 Length",
+        "Title 1 Pixel Width",
+        "H1-1",
+        "H1-1 Length",
+        "Size",
+        "Word Count",
+        "Text Ratio",
+        "Crawl Depth",
+        "Response Time"
+      ],
+      "filters": [
+        "All",
+        "Non-200 Response",
+        "Missing Non-AMP Return Link",
+        "Missing Canonical to Non-AMP",
+        "Non-Indexable Canonical",
+        "Indexable",
+        "Non-Indexable",
+        "Missing HTML AMP Tag",
+        "Missing/Invalid Doctype HTML Tag",
+        "Missing Head Tag",
+        "Missing Body Tag",
+        "Missing Canonical",
+        "Missing/Invalid Meta Charset Tag",
+        "Missing/Invalid Meta Viewport Tag",
+        "Missing/Invalid AMP Script",
+        "Missing/Invalid AMP Boilerplate",
+        "Contains Disallowed HTML",
+        "Other Validation Errors"
+      ]
+    },
+    {
+      "id": "structured-data",
+      "label": "Structured data",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Errors",
+        "Warnings",
+        "Total Types",
+        "Unique Types",
+        "Type 1",
+        "Type 2 etc"
+      ],
+      "filters": [
+        "All",
+        "Contains Structured Data",
+        "Missing Structured Data",
+        "Validation Errors",
+        "Validation Warnings",
+        "Parse Errors",
+        "Microdata URLs",
+        "JSON-LD URLs",
+        "RDFa URLs"
+      ]
+    },
+    {
+      "id": "sitemaps",
+      "label": "Sitemaps",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content Type",
+        "Status Code",
+        "Status",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "URLs In Sitemap",
+        "URLs Not In Sitemap",
+        "Orphan URLs",
+        "Non-Indexable URLs in Sitemap",
+        "URLs In Multiple Sitemaps",
+        "XML Sitemap With Over 50k URLs",
+        "XML Sitemap With Over 50mb"
+      ]
+    },
+    {
+      "id": "pagespeed",
+      "label": "PageSpeed",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Total Size Savings",
+        "Total Time Savings",
+        "Total Requests",
+        "Total Page Size",
+        "HTML Size",
+        "HTML Count",
+        "Image Size",
+        "Image Count",
+        "CSS Size",
+        "CSS Count",
+        "JavaScript Size",
+        "JavaScript Count",
+        "Font Size",
+        "Font Count",
+        "Media Size",
+        "Media Count",
+        "Other Size",
+        "Other Count",
+        "Third Party Size",
+        "Third Party Count",
+        "Core Web Vitals Assessment",
+        "CrUX First Contentful Paint Time (sec)",
+        "CrUX First Contentful Paint Category",
+        "CrUX Largest Contentful Paint Time (sec)",
+        "CrUX Largest Contentful Paint Category",
+        "CrUX Cumulative Layout Shift",
+        "CrUX Cumulative Layout Shift Category",
+        "CrUX Interaction to Next Paint (ms)",
+        "CrUX Interaction to Next Paint Category",
+        "CrUX Time to First Byte (ms)",
+        "CrUX Time to First Byte Category",
+        "CrUX Origin Core Web Vitals Assessment",
+        "CrUX Origin First Contentful Paint Time (sec)",
+        "CrUX Origin First Contentful Paint Category",
+        "CrUX Origin Largest Contentful Paint Time (sec)",
+        "CrUX Origin Largest Contentful Paint Category",
+        "CrUX Origin Cumulative Layout Shift",
+        "CrUX Origin Cumulative Layout Shift Category",
+        "CrUX Origin Interaction to Next Paint (ms)",
+        "CrUX Origin Interaction to Next Paint Category",
+        "CrUX Origin Time to First Byte (ms)",
+        "CrUX Origin Time to First Byte Category",
+        "Performance Score",
+        "First Contentful Paint Time (sec)",
+        "First Contentful Paint Score",
+        "Speed Index Time (sec)",
+        "Speed Index Score",
+        "Largest Contentful Paint Time (sec)",
+        "Largest Contentful Paint Score",
+        "Time to Interactive (sec)",
+        "Time to Interactive Score",
+        "Max Potential First Input Delay (ms)",
+        "Max Potential First Input Delay Score",
+        "Total Blocking Time (ms)",
+        "Total Blocking Time Score",
+        "Cumulative Layout Shift",
+        "Cumulative Layout Shift Score",
+        "Number of Redirects",
+        "Server Responds Quickly",
+        "Applies Text Compression",
+        "LCP Request Discovery",
+        "LCP Breakdown",
+        "Render Blocking Requests Savings (ms)",
+        "Preconnect Candiates Savings (ms)",
+        "Maximum Critical Path Latency (ms)",
+        "Use Efficient Cache Lifetime Savings",
+        "Layout Shift Culprits",
+        "DOM Size",
+        "Improve Image Delivery Savings",
+        "Forced Reflow Savings (ms)",
+        "Legacy JavaScript Savings",
+        "Duplicated JavaScript",
+        "Font Display Savings (ms)",
+        "3rd Parties",
+        "Minify CSS Savings (ms)",
+        "Minify CSS Savings",
+        "Minify JavaScript Savings (ms)",
+        "Minify JavaScript Savings",
+        "Reduce Unused CSS Savings (ms)",
+        "Reduce Unused CSS Savings",
+        "Reduce Unused JavaScript Savings (ms)",
+        "Reduce Unused JavaScript Savings",
+        "JavaScript Execution Time (sec)",
+        "JavaScript Execution Time Category",
+        "Efficient Cache Policy Savings",
+        "Minimize Main-Thread Work (sec)",
+        "Minimize Main-Thread Work Category",
+        "Network Payload Size",
+        "User Timing Marks and Measures"
+      ],
+      "filters": [
+        "All",
+        "Document Request Latency",
+        "LCP Request Discovery",
+        "Render Blocking Requests",
+        "Network Dependency Tree",
+        "Use Efficient Cache Lifetimes",
+        "Layout Shift Culprits",
+        "Improve Image Delivery",
+        "Forced Reflow",
+        "Legacy JavaScript",
+        "Duplicated JavaScript",
+        "Avoid Enormous Network Payloads",
+        "Minify CSS",
+        "Minify JavaScript",
+        "Reduce Unused CSS",
+        "Reduce Unused JavaScript",
+        "Reduce JavaScript Execution Time",
+        "Minimize Main-Thread Work",
+        "Optimize DOM Size",
+        "Font Display"
+      ]
+    },
+    {
+      "id": "mobile",
+      "label": "Mobile",
+      "region": "main",
+      "columns": [
+        "Address",
+        "PSI Status",
+        "PSI Error",
+        "Viewport",
+        "Tap Targets",
+        "Content Width",
+        "Font Display",
+        "Plugins",
+        "Mobile Alternate Link"
+      ],
+      "filters": [
+        "All",
+        "Viewport Not Set",
+        "Target Size",
+        "Content Not Sized Correctly",
+        "Illegible Font Size",
+        "Unsupported Plugins",
+        "Mobile Alternate Link"
+      ]
+    },
+    {
+      "id": "accessibility",
+      "label": "Accessibility",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content Type",
+        "Status Code",
+        "Status",
+        "Indexability",
+        "Indexability Status",
+        "All Violations",
+        "Best Practice Violations",
+        "WCAG 2.0 A Violations",
+        "WCAG 2.0 AA Violations",
+        "WCAG 2.0 AAA Violations",
+        "WCAG 2.1 AA Violations",
+        "WCAG 2.2 AA Violations",
+        "PSI Status",
+        "PSI Error",
+        "Accessibility Score"
+      ],
+      "filters": [
+        "All",
+        "Accessibility Score Poor",
+        "Accessibility Score Needs Improvement",
+        "Accessibility Score Good",
+        "Accesskey Attribute Value Must Be Unique",
+        "Ensure Elements Marked Presentational Are Ignored",
+        "Elements Must Not Have Tabindex Greater Than Zero",
+        "Skip-link Target Should Exist & Be Focusable",
+        "Role=text Should Have No Focusable Descendants",
+        "ARIA Dialog & Alertdialog Require Accessible Name",
+        "ARIA Role Should Be Appropriate For Element",
+        "ARIA Treeitem Nodes Require Accessible Name",
+        "All Page Content Must Be Contained By Landmarks",
+        "Page Requires One Main Landmark",
+        "Page Must Not Have More Than One Banner Landmark",
+        "Banner Landmark Must Not Be In Another Landmark",
+        "Page Must Not Have Multiple Contentinfo Landmarks",
+        "Page Requires At Most One Main Landmark",
+        "Complementary Landmarks & Asides Must Be Top Level",
+        "Contentinfo Landmark Must Be Top Level Landmark",
+        "Main Landmark Must Not Be In Another Landmark",
+        "Landmarks Require Unique Role Or Accessible Name",
+        "Form Elements Should Have Visible Label",
+        "Frames Should Be Tested With axe-core",
+        "Page Must Contain <h1>",
+        "Heading Levels Should Only Increase By One",
+        "Headings Should Not Be Empty",
+        "Meta Viewport Should Allow Zoom & Scale Up to 500%",
+        "Alt Text Should Not Be Repeated As Text",
+        "Table Headers Require Discernible Text",
+        "Table With Identical Summary & Caption Text",
+        "Scope Attribute Should Be Used Correctly On Tables",
+        "Scrollable Region Requires Keyboard Access",
+        "Required ARIA Attributes Must Be Provided",
+        "ARIA Attribute Must Be Used As Specified For Role",
+        "ARIA Attributes Require Valid Values",
+        "ARIA Attributes Require Valid Names",
+        "ARIA Commands Require Accessible Name",
+        "ARIA Input Fields Require Accessible Name",
+        "ARIA Meter Nodes Require Accessible Name",
+        "ARIA Progressbar Nodes Require Accessible Name",
+        "ARIA Roles Must Be Contained By Required Parent",
+        "ARIA Roles Require Valid Values",
+        "ARIA Toggle Fields Require Accessible Name",
+        "ARIA Tooltip Nodes Require Accessible Name",
+        "Certain ARIA Roles Must Contain Specific Children",
+        "Deprecated ARIA Roles Must Not Be Used",
+        "Aria-braille Require Non-braille Equivalent",
+        "Aria-hidden Elements Contains Focusable Elements",
+        "Aria-hidden=true Must Not Be Used In <body>",
+        "Elements Must Only Use Permitted ARIA Attributes",
+        "Elements Must Use Allowed ARIA Attributes",
+        "IDs Used In ARIA & Labels Must Be Unique",
+        "Page Requires Means To Bypass Repeated Blocks",
+        "Form <input> Elements Require Labels",
+        "Form Field Must Not Have Multiple Label Elements",
+        "Frames Require Title Attribute",
+        "Frames Require Unique Title Attribute",
+        "Frames With Focusable Content Must Not Use tabindex=-1",
+        "Page Must Contain <title>",
+        "HTML Element Lang Attribute Value Must Be Valid",
+        "HTML Element Requires Lang Attribute",
+        "HTML Lang & XML Lang Value Should Match",
+        "Timed Meta Refresh Must Not Exist",
+        "Image Button Requires Alternate Text",
+        "Images Require Alternate Text",
+        "<object> Elements Require Alternate Text",
+        "Active <area> Elements Require Alternate Text",
+        "Elements Marked role=img Require Alternate Text",
+        "SVG Images & Graphics Require Accessible Text",
+        "Server-Side Image Maps Must Not Be Used",
+        "<video> Elements Require <track> For Captions",
+        "<video> or <audio> Elements Must Not Auto-play",
+        "Buttons Require Discernible Text",
+        "Input Buttons Require Discernible Text",
+        "Links Must Be Distinguishable",
+        "Links Require Discernible Text",
+        "Select Element Requires Accessible Name",
+        "Summary Elements Require Discernible Text",
+        "Deprecated <marquee> Element Must Not Be Used",
+        "<blink> Elements Deprecated & Must Not Be Used",
+        "Interactive Controls Must Not Be Nested",
+        "List Items Must Be Contained In List Elements",
+        "Lists Must Only Contain <li> Content Elements",
+        "<dl> Must Only Have Ordered <dt> & <dd> Groups",
+        "<dt> & <dd> Elements Must Be Contained by <dl>",
+        "<th> Element Requires Associated Data Cells",
+        "Table Header Attr Must Refer To Cell In Same Table",
+        "Meta Viewport Zoom & Scaling Disabled",
+        "Lang Attribute Requires Valid Value",
+        "Text Requires Higher Color Contrast to Background",
+        "Delayed Meta Refresh Must Not Be Used",
+        "Links With Same Accessible Name",
+        "Text Requires Higher Color Contrast Ratio",
+        "Autocomplete Attribute Must Be Used Correctly",
+        "Inline Text Spacing Must Be Adjustable",
+        "Touch Targets Require Sufficient Size & Spacing"
+      ]
+    },
+    {
+      "id": "custom-search",
+      "label": "Custom search",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Status Code",
+        "Status",
+        "Contains: [x]",
+        "Does Not Contain: [y]"
+      ],
+      "filters": [
+        "All",
+        "[Search Filter Name]"
+      ]
+    },
+    {
+      "id": "custom-extraction",
+      "label": "Custom extraction",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Status Code",
+        "Status",
+        "[Extractor Name]"
+      ],
+      "filters": [
+        "All",
+        "[Extractor Name]"
+      ]
+    },
+    {
+      "id": "custom-javascript",
+      "label": "Custom JavaScript",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content Type",
+        "Status Code",
+        "Status",
+        "[Snippet Name]"
+      ],
+      "filters": [
+        "All",
+        "[Snippet Name]"
+      ]
+    },
+    {
+      "id": "analytics",
+      "label": "Analytics",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Sessions",
+        "% New Sessions",
+        "New Users",
+        "Bounce Rate",
+        "Page Views Per Session",
+        "Avg Session Duration",
+        "Page Value",
+        "Goal Conversion Rate",
+        "Goal Completions All",
+        "Goal Value All"
+      ],
+      "filters": [
+        "All",
+        "Sessions Above 0",
+        "Bounce Rate Above 70%",
+        "No GA Data",
+        "Non-Indexable with GA Data",
+        "Orphan URLs"
+      ]
+    },
+    {
+      "id": "search-console",
+      "label": "Search Console",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Clicks",
+        "Impressions",
+        "CTR",
+        "Position",
+        "Summary",
+        "Coverage",
+        "Last Crawl",
+        "Crawled As",
+        "Crawl Allowed",
+        "Page Fetch",
+        "Indexing Allowed",
+        "User-Declared Canonical",
+        "Google-Selected Canonical",
+        "Mobile Usability",
+        "Mobile Usability Issues",
+        "AMP Results",
+        "AMP Issues",
+        "Rich Results",
+        "Rich Results Types",
+        "Rich Results Types Errors",
+        "Rich Results Warnings"
+      ],
+      "filters": [
+        "All",
+        "Clicks Above 0",
+        "No Search Analytics Data",
+        "Non-Indexable with Search Analytics Data",
+        "Orphan URLs",
+        "URL Is Not on Google",
+        "Indexable URL Not Indexed",
+        "URL is on Google, But Has Issues",
+        "User-Declared Canonical Not Selected",
+        "Page Is Not Mobile Friendly",
+        "AMP URL Is Invalid",
+        "Rich Result Invalid"
+      ]
+    },
+    {
+      "id": "validation",
+      "label": "Validation",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content",
+        "Status Code",
+        "Status",
+        "Indexability",
+        "Indexability Status"
+      ],
+      "filters": [
+        "All",
+        "Invalid HTML Elements In <head>",
+        "<body> Element Preceding <html>",
+        "<head> Not First In <html> Element",
+        "Missing <head> Tag",
+        "Multiple <head> Tags",
+        "Missing <body> Tag",
+        "Multiple <body> Tags",
+        "HTML Document Over 2MB",
+        "Resource Over 2mb",
+        "High Carbon Rating"
+      ]
+    },
+    {
+      "id": "link-metrics",
+      "label": "Link Metrics",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Status Code",
+        "Title 1",
+        "Exact URL",
+        "Exact URL (HTTP + HTTPS)",
+        "Subdomain",
+        "Domain",
+        "External Backlinks",
+        "Referring Domains",
+        "Trust Flow",
+        "Citation Flow",
+        "Referring IPs",
+        "Referring Subnets",
+        "Indexed URLs",
+        "External Backlinks EDU",
+        "External Backlinks GOV",
+        "Referring Domains EDU",
+        "Referring Domains GOV",
+        "Trust Flow Topics",
+        "Anchor Text",
+        "Backlinks",
+        "RefDomains",
+        "URL Rating",
+        "RefPages",
+        "Pages",
+        "Text",
+        "Image",
+        "Site Wide",
+        "Not Site Wide",
+        "NoFollow",
+        "DoFollow",
+        "Redirect",
+        "Canonical",
+        "Gov",
+        "Edu",
+        "HTML Pages",
+        "Links Internal",
+        "Links External",
+        "Ref Class C",
+        "Refips",
+        "Linked Root Domains",
+        "Twitter",
+        "Pinterest",
+        "GPlus",
+        "Facebook",
+        "Facebook Likes",
+        "Facebook Shares",
+        "Facebook Comments",
+        "Facebook Clicks",
+        "Facebook Comments Box",
+        "Total Shares",
+        "Medium Shares",
+        "Keywords",
+        "Keywords Top 3",
+        "Keywords Top 10",
+        "Traffic",
+        "Traffic Top 3",
+        "Traffic Top 10",
+        "Value",
+        "Value Top 3",
+        "Value Top 10",
+        "Page Authority",
+        "MozRank",
+        "MozRank External Equity",
+        "MozRank Combined",
+        "MozTrust",
+        "Time Last Crawled (GMT)",
+        "Total Links (Internal or External)",
+        "External Equity-Passing Links",
+        "Total Equity-Passing Links (internal or External)",
+        "Subdomains Linking",
+        "Total Linking Root Domains",
+        "Total External Links",
+        "Spam Score",
+        "Links to Subdomain",
+        "Root Domains Linking to Subdomain",
+        "External Links to Subdomain",
+        "Domain Authority",
+        "Root Domains Linking",
+        "Linking C Blocks",
+        "Links to Root Domain",
+        "External Links to Root Domain"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "ai",
+      "label": "AI",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Content Type",
+        "Status Code",
+        "Status",
+        "Indexability",
+        "Indexability Status",
+        "[Prompt Name]"
+      ],
+      "filters": [
+        "All",
+        "[Prompt Name]"
+      ]
+    },
+    {
+      "id": "change-detection",
+      "label": "Change Detection",
+      "region": "main",
+      "columns": [
+        "Address",
+        "Indexability",
+        "Title 1",
+        "Meta Description 1",
+        "H1-1",
+        "Word Count",
+        "Crawl Depth",
+        "Inlinks",
+        "Unique Inlinks",
+        "Outlinks",
+        "Unique Outlinks",
+        "External Outlinks",
+        "Unique External Outlinks",
+        "Unique Types"
+      ],
+      "filters": [
+        "All",
+        "Indexability",
+        "Page Titles",
+        "Meta Description",
+        "H1",
+        "Word Count",
+        "Crawl Depth",
+        "Inlinks",
+        "Unique Inlinks",
+        "Internal Outlinks",
+        "Unique Internal Outlinks",
+        "External Outlinks",
+        "Unique External Outlinks",
+        "Structured Data Unique Types",
+        "Content"
+      ]
+    },
+    {
+      "id": "url-details",
+      "label": "URL details",
+      "region": "detail",
+      "columns": [
+        "URL",
+        "Status Code",
+        "Status",
+        "Content",
+        "Size",
+        "Crawl Depth",
+        "Inlinks",
+        "Outlinks"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "inlinks",
+      "label": "Inlinks",
+      "region": "detail",
+      "columns": [
+        "Type",
+        "From",
+        "To",
+        "Anchor Text",
+        "Alt Text",
+        "Follow",
+        "Target",
+        "Rel",
+        "Status Code",
+        "Status",
+        "Path Type",
+        "Link Path",
+        "Link Position",
+        "Link Origin"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "outlinks",
+      "label": "Outlinks",
+      "region": "detail",
+      "columns": [
+        "Type",
+        "From",
+        "To",
+        "Anchor Text",
+        "Alt Text",
+        "Follow",
+        "Target",
+        "Rel",
+        "Status Code",
+        "Status",
+        "Path Type",
+        "Link Path",
+        "Link Position",
+        "Link Origin"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "image-details",
+      "label": "Image details",
+      "region": "detail",
+      "columns": [
+        "From",
+        "To",
+        "Alt Text",
+        "Real Dimensions (WxH)",
+        "Dimensions in Attributes (WxH)",
+        "Display Dimensions (WxH)",
+        "Potential Savings",
+        "Path Type",
+        "Link Path",
+        "Link Position",
+        "Link Origin"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "duplicate-details",
+      "label": "Duplicate Details",
+      "region": "detail",
+      "columns": [],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "resources",
+      "label": "Resources",
+      "region": "detail",
+      "columns": [
+        "Type",
+        "From",
+        "To",
+        "Anchor Text",
+        "Alt Text",
+        "Follow",
+        "Target",
+        "Rel",
+        "Status Code",
+        "Status",
+        "Path Type",
+        "Link Path",
+        "Link Position",
+        "Link Origin"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "serp-snippet",
+      "label": "SERP snippet",
+      "region": "detail",
+      "columns": [],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "rendered-page",
+      "label": "Rendered page",
+      "region": "detail",
+      "columns": [],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "view-source",
+      "label": "View Source",
+      "region": "detail",
+      "columns": [],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "http-headers",
+      "label": "HTTP Headers",
+      "region": "detail",
+      "columns": [
+        "Header Name",
+        "Header Value"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "cookies",
+      "label": "Cookies",
+      "region": "detail",
+      "columns": [
+        "Cookie Type",
+        "Cookie Name",
+        "Cookie Value",
+        "Domain",
+        "Expiration Time",
+        "Secure",
+        "HttpOnly",
+        "Address"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "structured-data-details",
+      "label": "Structured Data Details",
+      "region": "detail",
+      "columns": [
+        "Validation Type",
+        "Issue Severity",
+        "Issue"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "lighthouse-details",
+      "label": "Lighthouse Details",
+      "region": "detail",
+      "columns": [
+        "The Source Page",
+        "URL",
+        "Size (Bytes)",
+        "Potential Savings"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "accessibility-details",
+      "label": "Accessibility Details",
+      "region": "detail",
+      "columns": [
+        "Address",
+        "Location on Page"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "spelling-grammar-details",
+      "label": "Spelling & Grammar Details",
+      "region": "detail",
+      "columns": [],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "n-grams",
+      "label": "N-grams",
+      "region": "detail",
+      "columns": [],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "overview",
+      "label": "Overview",
+      "region": "summary",
+      "columns": [
+        "Summary",
+        "SEO Elements"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "issues",
+      "label": "Issues",
+      "region": "summary",
+      "columns": [
+        "Issue Name",
+        "Issue Type",
+        "Issue Priority",
+        "URLs",
+        "% of Total",
+        "Issues are an error or issue that should ideally be fixed.",
+        "Opportunities are ‘potential’ areas for optimisation and improvement.",
+        "Warnings are not necessarily an issue, but should be checked"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "site-structure",
+      "label": "Site Structure",
+      "region": "summary",
+      "columns": [
+        "Path",
+        "URLs",
+        "Indexable",
+        "Non-Indexable",
+        "Depth (Clicks from Start URL)",
+        "Number of URLs",
+        "% of Total"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "segments",
+      "label": "Segments",
+      "region": "summary",
+      "columns": [
+        "Segment",
+        "URLs",
+        "% Segmented",
+        "Indexable",
+        "Non-Indexable",
+        "Issues",
+        "Warnings",
+        "Opportunities",
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "response-times",
+      "label": "Response Times",
+      "region": "summary",
+      "columns": [
+        "Response Times",
+        "Number of URLs",
+        "% of Total"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "api",
+      "label": "API",
+      "region": "summary",
+      "columns": [
+        "Google Analytics",
+        "Google Search Console",
+        "PageSpeed Insights",
+        "Majestic",
+        "Ahrefs",
+        "Moz"
+      ],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "spelling-grammar",
+      "label": "Spelling & Grammar",
+      "region": "summary",
+      "columns": [],
+      "filters": [
+        "All"
+      ]
+    },
+    {
+      "id": "semantic-search",
+      "label": "Semantic Search",
+      "region": "summary",
+      "columns": [
+        "Keyword Mapping",
+        "Internal Linking",
+        "Competitor Analysis"
+      ],
+      "filters": [
+        "All"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1522 @@
+{
+  "records": "WITH records AS (\n  SELECT u.id, COALESCE(u.final_url,u.normalized_url) AS url, f.status, 11 AS hop, NULL AS headers\n  FROM urls u LEFT JOIN fetches f ON f.id=(SELECT id FROM fetches WHERE url_id=u.id ORDER BY attempt DESC,rowid DESC LIMIT 1)\n  WHERE u.crawl_id=? AND (f.id IS NULL OR NOT EXISTS(SELECT 1 FROM redirects WHERE fetch_id=f.id)\n    OR NOT EXISTS(SELECT 1 FROM urls owner WHERE owner.crawl_id=u.crawl_id AND owner.normalized_url=COALESCE(u.final_url,u.normalized_url) AND owner.id<>u.id))\n  UNION ALL SELECT u.id,redirect.from_url,redirect.status,redirect.hop,redirect.headers_json FROM urls u\n  JOIN fetches f ON f.id=(SELECT id FROM fetches WHERE url_id=u.id ORDER BY attempt DESC,rowid DESC LIMIT 1)\n  JOIN redirects redirect ON redirect.fetch_id=f.id WHERE u.crawl_id=?\n    AND NOT EXISTS(SELECT 1 FROM urls owner WHERE owner.crawl_id=u.crawl_id AND owner.normalized_url=redirect.from_url AND owner.id<>u.id)\n)",
+  "external": "WITH discoveries AS (\n      SELECT normalized_target AS url FROM links WHERE crawl_id=? AND is_internal=0 AND normalized_target IS NOT NULL\n      UNION ALL SELECT ref.normalized_target FROM resource_refs ref JOIN crawls c ON c.id=ref.crawl_id\n      LEFT JOIN crawl_settings settings ON settings.crawl_id=c.id WHERE ref.crawl_id=? AND ref.normalized_target IS NOT NULL\n      AND spider_hostname(ref.normalized_target)<>COALESCE(json_extract(settings.settings_json,'$.scopeHost'),\n        (SELECT spider_hostname(COALESCE(root.final_url,root.normalized_url)) FROM urls root WHERE root.crawl_id=c.id AND root.depth=0 ORDER BY root.rowid LIMIT 1),spider_hostname(c.seed_url))\n    ), grouped AS (SELECT url,COUNT(*) AS inlinks FROM discoveries GROUP BY url)",
+  "body": "FROM records r JOIN urls u ON u.id=r.id\n    LEFT JOIN fetches f ON f.id=(SELECT id FROM fetches WHERE url_id=u.id ORDER BY attempt DESC,rowid DESC LIMIT 1)\n    LEFT JOIN page_metadata pm ON pm.url_id=u.id AND r.hop=11",
+  "tabs": {
+    "internal": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        },
+        {
+          "label": "Title 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.title) END"
+        },
+        {
+          "label": "Title 1 Length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(pm.title)) END"
+        },
+        {
+          "label": "Meta Description 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.meta_description) END"
+        },
+        {
+          "label": "Meta Description Length 1",
+          "sql": "CASE WHEN r.hop=11 THEN (length(pm.meta_description)) END"
+        },
+        {
+          "label": "Meta Keyword 1",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaKeywords[0]')) END"
+        },
+        {
+          "label": "Meta Keywords Length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(json_extract(pm.html_evidence,'$.metaKeywords[0]'))) END"
+        },
+        {
+          "label": "H1-1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "H1-1 Length",
+          "sql": "CASE WHEN r.hop=11 THEN (length((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0))) END"
+        },
+        {
+          "label": "H2-1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "H2-1 Length",
+          "sql": "CASE WHEN r.hop=11 THEN (length((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 0))) END"
+        },
+        {
+          "label": "Meta Robots 1",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[0]')) END"
+        },
+        {
+          "label": "X-Robots-Tag 1",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 0) END"
+        },
+        {
+          "label": "Canonical Link Element",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM canonicals WHERE url_id=u.id ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "Size",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN f.size_state='unknown' THEN NULL ELSE f.size_bytes END) END"
+        },
+        {
+          "label": "Word Count",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%') AND f.body_state='complete' THEN pm.word_count END) END"
+        },
+        {
+          "label": "Crawl Depth",
+          "sql": "u.depth"
+        },
+        {
+          "label": "Inlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM (SELECT source_url_id FROM links WHERE target_url_id=u.id UNION ALL SELECT source_url_id FROM resource_refs WHERE target_url_id=u.id))) END"
+        },
+        {
+          "label": "Unique Inlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT source_url_id) FROM (SELECT source_url_id FROM links WHERE target_url_id=u.id UNION ALL SELECT source_url_id FROM resource_refs WHERE target_url_id=u.id))) END"
+        },
+        {
+          "label": "Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM links WHERE source_url_id=u.id AND is_internal=1)) END"
+        },
+        {
+          "label": "Unique Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT normalized_target) FROM links WHERE source_url_id=u.id AND is_internal=1)) END"
+        },
+        {
+          "label": "External Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM links WHERE source_url_id=u.id AND is_internal=0)) END"
+        },
+        {
+          "label": "Unique External Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT normalized_target) FROM links WHERE source_url_id=u.id AND is_internal=0)) END"
+        },
+        {
+          "label": "Language",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.language) END"
+        },
+        {
+          "label": "Hash",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT content_hash FROM content_fingerprints WHERE url_id=u.id)) END"
+        },
+        {
+          "label": "Response Time",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN r.hop=11 THEN f.response_time_ms / 1000.0 END) END"
+        },
+        {
+          "label": "Last-Modified",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='last-modified' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='last-modified' ORDER BY entry.key LIMIT 1 OFFSET 0) END) END"
+        },
+        {
+          "label": "Redirect URI",
+          "sql": "(SELECT to_url FROM redirects WHERE fetch_id=f.id AND hop=r.hop)"
+        },
+        {
+          "label": "Redirect Type",
+          "sql": "CASE WHEN r.hop<>11 THEN 'HTTP Redirect' END"
+        },
+        {
+          "label": "URL Encoded Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Title 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.titles[1]')) END"
+        },
+        {
+          "label": "Meta Description 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.descriptions[1]')) END"
+        },
+        {
+          "label": "H1-2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 1)) END"
+        },
+        {
+          "label": "H2-2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 1)) END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "HTML",
+          "sql": "r.hop=11 AND ((lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%'))"
+        },
+        {
+          "label": "JavaScript",
+          "sql": "r.hop=11 AND ((lower(f.content_type) LIKE '%javascript%' OR lower(f.content_type) LIKE '%ecmascript%'))"
+        },
+        {
+          "label": "CSS",
+          "sql": "r.hop=11 AND (lower(f.content_type) LIKE 'text/css%')"
+        },
+        {
+          "label": "Images",
+          "sql": "r.hop=11 AND (lower(f.content_type) LIKE 'image/%')"
+        },
+        {
+          "label": "PDF",
+          "sql": "r.hop=11 AND (lower(f.content_type) LIKE 'application/pdf%')"
+        },
+        {
+          "label": "Flash",
+          "sql": "r.hop=11 AND (lower(f.content_type) LIKE '%shockwave-flash%')"
+        },
+        {
+          "label": "Other",
+          "sql": "r.hop=11 AND (f.content_type IS NOT NULL AND NOT ((lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%') OR lower(f.content_type) LIKE '%javascript%' OR lower(f.content_type) LIKE '%ecmascript%' OR lower(f.content_type) LIKE 'text/css%' OR lower(f.content_type) LIKE 'image/%' OR lower(f.content_type) LIKE 'application/pdf%' OR lower(f.content_type) LIKE '%shockwave-flash%'))"
+        },
+        {
+          "label": "Unknown",
+          "sql": "r.hop=11 AND (f.content_type IS NULL)"
+        }
+      ],
+      "scope": "1=1"
+    },
+    "external": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Inlinks",
+          "sql": "r.inlinks"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        }
+      ],
+      "scope": "r.hop=11"
+    },
+    "security": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        },
+        {
+          "label": "Canonical Link Element 1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM canonicals WHERE url_id=u.id ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "Canonical Link Element 2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM canonicals WHERE url_id=u.id ORDER BY ordinal LIMIT 1 OFFSET 1)) END"
+        },
+        {
+          "label": "Meta Robots 1",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[0]')) END"
+        },
+        {
+          "label": "Meta Robots 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[1]')) END"
+        },
+        {
+          "label": "X-Robots-Tag 1",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 0) END"
+        },
+        {
+          "label": "X-Robots-Tag 2",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 1) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 1) END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "HTTP URLs",
+          "sql": "r.url LIKE 'http://%'"
+        },
+        {
+          "label": "HTTPS URLs",
+          "sql": "r.url LIKE 'https://%'"
+        },
+        {
+          "label": "Missing HSTS Header",
+          "sql": "r.url LIKE 'https://%' AND ((r.hop=11 AND f.status IS NOT NULL) OR (r.hop<>11 AND r.headers IS NOT NULL)) AND (CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='strict-transport-security' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='strict-transport-security' ORDER BY entry.key LIMIT 1 OFFSET 0) END) IS NULL"
+        },
+        {
+          "label": "Missing Content-Security-Policy Header",
+          "sql": "r.url LIKE 'https://%' AND ((r.hop=11 AND f.status IS NOT NULL) OR (r.hop<>11 AND r.headers IS NOT NULL)) AND (CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-security-policy' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-security-policy' ORDER BY entry.key LIMIT 1 OFFSET 0) END) IS NULL"
+        },
+        {
+          "label": "Missing X-Content-Type-Options Header",
+          "sql": "r.url LIKE 'https://%' AND ((r.hop=11 AND f.status IS NOT NULL) OR (r.hop<>11 AND r.headers IS NOT NULL)) AND (CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-content-type-options' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-content-type-options' ORDER BY entry.key LIMIT 1 OFFSET 0) END) IS NULL"
+        },
+        {
+          "label": "Missing X-Frame-Options Header",
+          "sql": "r.url LIKE 'https://%' AND ((r.hop=11 AND f.status IS NOT NULL) OR (r.hop<>11 AND r.headers IS NOT NULL)) AND (CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-frame-options' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-frame-options' ORDER BY entry.key LIMIT 1 OFFSET 0) END) IS NULL"
+        }
+      ],
+      "scope": "1=1"
+    },
+    "response-codes": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        },
+        {
+          "label": "Inlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM (SELECT source_url_id FROM links WHERE target_url_id=u.id UNION ALL SELECT source_url_id FROM resource_refs WHERE target_url_id=u.id))) END"
+        },
+        {
+          "label": "Response Time",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN r.hop=11 THEN f.response_time_ms / 1000.0 END) END"
+        },
+        {
+          "label": "Redirect URL",
+          "sql": "(SELECT to_url FROM redirects WHERE fetch_id=f.id AND hop=r.hop)"
+        },
+        {
+          "label": "Redirect Type",
+          "sql": "CASE WHEN r.hop<>11 THEN 'HTTP Redirect' END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Blocked by Robots.txt",
+          "sql": "r.hop=11 AND EXISTS(SELECT 1 FROM issue_occurrences WHERE url_id=u.id AND rule_id='robots.blocked')"
+        },
+        {
+          "label": "No Response",
+          "sql": "r.status IS NULL AND u.state='failed'"
+        },
+        {
+          "label": "Success (2XX)",
+          "sql": "r.status BETWEEN 200 AND 299"
+        },
+        {
+          "label": "Redirection (3XX)",
+          "sql": "r.status BETWEEN 300 AND 399"
+        },
+        {
+          "label": "Redirect Chain",
+          "sql": "r.hop<>11 AND EXISTS(SELECT 1 FROM redirects later WHERE later.fetch_id=f.id AND later.hop>r.hop)"
+        },
+        {
+          "label": "Redirect Loop",
+          "sql": "EXISTS(SELECT 1 FROM issue_occurrences WHERE url_id=u.id AND rule_id='response.redirect_loop')"
+        },
+        {
+          "label": "Client Error (4xx)",
+          "sql": "r.status BETWEEN 400 AND 499"
+        },
+        {
+          "label": "Server Error (5XX)",
+          "sql": "r.status BETWEEN 500 AND 599"
+        }
+      ],
+      "scope": "1=1"
+    },
+    "url": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        },
+        {
+          "label": "Hash",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT content_hash FROM content_fingerprints WHERE url_id=u.id)) END"
+        },
+        {
+          "label": "Length",
+          "sql": "length(r.url)"
+        },
+        {
+          "label": "Canonical 1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM canonicals WHERE url_id=u.id ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "URL Encoded Address",
+          "sql": "r.url"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Non ASCII Characters",
+          "sql": "json_extract(spider_url_flags(r.url),'$.nonAscii')=1"
+        },
+        {
+          "label": "Underscores",
+          "sql": "instr(r.url,'_')>0"
+        },
+        {
+          "label": "Uppercase",
+          "sql": "json_extract(spider_url_flags(r.url),'$.uppercase')=1"
+        },
+        {
+          "label": "Contains A Space",
+          "sql": "instr(r.url,' ')>0 OR instr(lower(r.url),'%20')>0"
+        },
+        {
+          "label": "Parameters",
+          "sql": "instr(r.url,'?')>0"
+        },
+        {
+          "label": "GA Tracking Parameters",
+          "sql": "json_extract(spider_url_flags(r.url),'$.tracking')=1"
+        },
+        {
+          "label": "Over 115 characters",
+          "sql": "length(r.url)>115"
+        }
+      ],
+      "scope": "1=1"
+    },
+    "page-titles": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Occurrences",
+          "sql": "CASE WHEN r.hop=11 THEN (json_array_length(pm.html_evidence,'$.titles')) END"
+        },
+        {
+          "label": "Title 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.title) END"
+        },
+        {
+          "label": "Title 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.titles[1]')) END"
+        },
+        {
+          "label": "Title 1 length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(pm.title)) END"
+        },
+        {
+          "label": "Title 2 length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(json_extract(pm.html_evidence,'$.titles[1]'))) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Missing",
+          "sql": "f.body_state='complete' AND pm.url_id IS NOT NULL AND trim(COALESCE(pm.title,''))=''"
+        },
+        {
+          "label": "Duplicate",
+          "sql": "f.body_state='complete' AND EXISTS(SELECT 1 FROM page_metadata other JOIN urls other_url ON other_url.id=other.url_id JOIN page_metadata other_pm ON other_pm.url_id=other_url.id LEFT JOIN fetches other_fetch ON other_fetch.id=(SELECT id FROM fetches WHERE url_id=other_url.id ORDER BY attempt DESC,rowid DESC LIMIT 1) WHERE other_url.crawl_id=u.crawl_id AND other.url_id<>u.id AND COALESCE(other_url.final_url,other_url.normalized_url)<>r.url AND other_fetch.body_state='complete' AND other.title=pm.title) AND length(trim(pm.title))>0"
+        },
+        {
+          "label": "Over 60 characters",
+          "sql": "f.body_state='complete' AND length(trim(pm.title))>0 AND length(pm.title) > 60"
+        },
+        {
+          "label": "Below 30 characters",
+          "sql": "f.body_state='complete' AND length(trim(pm.title))>0 AND length(pm.title) < 30"
+        },
+        {
+          "label": "Same as h1",
+          "sql": "f.body_state='complete' AND pm.title=(SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0) AND length(pm.title)>0"
+        },
+        {
+          "label": "Multiple",
+          "sql": "f.body_state='complete' AND (json_array_length(pm.html_evidence,'$.titles')>1 OR (pm.html_evidence IS NULL AND EXISTS(SELECT 1 FROM issue_occurrences WHERE url_id=u.id AND rule_id='metadata.title_multiple')))"
+        }
+      ],
+      "scope": "r.hop=11 AND (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%')"
+    },
+    "meta-description": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Occurrences",
+          "sql": "CASE WHEN r.hop=11 THEN (json_array_length(pm.html_evidence,'$.descriptions')) END"
+        },
+        {
+          "label": "Meta Description 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.meta_description) END"
+        },
+        {
+          "label": "Meta Description 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.descriptions[1]')) END"
+        },
+        {
+          "label": "Meta Description 1 length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(pm.meta_description)) END"
+        },
+        {
+          "label": "Meta Description 2 length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(json_extract(pm.html_evidence,'$.descriptions[1]'))) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Missing",
+          "sql": "f.body_state='complete' AND pm.url_id IS NOT NULL AND trim(COALESCE(pm.meta_description,''))=''"
+        },
+        {
+          "label": "Duplicate",
+          "sql": "f.body_state='complete' AND EXISTS(SELECT 1 FROM page_metadata other JOIN urls other_url ON other_url.id=other.url_id JOIN page_metadata other_pm ON other_pm.url_id=other_url.id LEFT JOIN fetches other_fetch ON other_fetch.id=(SELECT id FROM fetches WHERE url_id=other_url.id ORDER BY attempt DESC,rowid DESC LIMIT 1) WHERE other_url.crawl_id=u.crawl_id AND other.url_id<>u.id AND COALESCE(other_url.final_url,other_url.normalized_url)<>r.url AND other_fetch.body_state='complete' AND other.meta_description=pm.meta_description) AND length(trim(pm.meta_description))>0"
+        },
+        {
+          "label": "Over 155 characters",
+          "sql": "f.body_state='complete' AND length(trim(pm.meta_description))>0 AND length(pm.meta_description) > 155"
+        },
+        {
+          "label": "Below 70 characters",
+          "sql": "f.body_state='complete' AND length(trim(pm.meta_description))>0 AND length(pm.meta_description) < 70"
+        },
+        {
+          "label": "Multiple",
+          "sql": "f.body_state='complete' AND json_array_length(pm.html_evidence,'$.descriptions')>1"
+        }
+      ],
+      "scope": "r.hop=11 AND (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%')"
+    },
+    "meta-keywords": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Occurrences",
+          "sql": "CASE WHEN r.hop=11 THEN (json_array_length(pm.html_evidence,'$.metaKeywords')) END"
+        },
+        {
+          "label": "Meta Keyword 1",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaKeywords[0]')) END"
+        },
+        {
+          "label": "Meta Keyword 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaKeywords[1]')) END"
+        },
+        {
+          "label": "Meta Keyword 1 length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(json_extract(pm.html_evidence,'$.metaKeywords[0]'))) END"
+        },
+        {
+          "label": "Meta Keyword 2 length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(json_extract(pm.html_evidence,'$.metaKeywords[1]'))) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Missing",
+          "sql": "f.body_state='complete' AND pm.html_evidence IS NOT NULL AND NOT EXISTS(SELECT 1 FROM json_each(pm.html_evidence,'$.metaKeywords') WHERE length(trim(value))>0)"
+        },
+        {
+          "label": "Duplicate",
+          "sql": "length(trim(json_extract(pm.html_evidence,'$.metaKeywords[0]')))>0 AND EXISTS(SELECT 1 FROM page_metadata other JOIN urls other_url ON other_url.id=other.url_id WHERE other_url.crawl_id=u.crawl_id AND other.url_id<>u.id AND COALESCE(other_url.final_url,other_url.normalized_url)<>r.url AND json_extract(other.html_evidence,'$.metaKeywords[0]')=json_extract(pm.html_evidence,'$.metaKeywords[0]'))"
+        },
+        {
+          "label": "Multiple",
+          "sql": "json_array_length(pm.html_evidence,'$.metaKeywords')>1"
+        }
+      ],
+      "scope": "r.hop=11 AND (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%')"
+    },
+    "h1": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Occurrences",
+          "sql": "CASE WHEN r.hop=11 THEN (json_array_length(pm.html_evidence,'$.h1')) END"
+        },
+        {
+          "label": "h1-1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "h1-2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 1)) END"
+        },
+        {
+          "label": "h1-length-1",
+          "sql": "CASE WHEN r.hop=11 THEN (length((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0))) END"
+        },
+        {
+          "label": "h1-length-2",
+          "sql": "CASE WHEN r.hop=11 THEN (length((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 1))) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Missing",
+          "sql": "f.body_state='complete' AND (pm.html_evidence IS NOT NULL OR EXISTS(SELECT 1 FROM issue_occurrences WHERE url_id=u.id AND rule_id='headings.h1_missing')) AND trim(COALESCE((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0),''))=''"
+        },
+        {
+          "label": "Duplicate",
+          "sql": "f.body_state='complete' AND EXISTS(SELECT 1 FROM headings own JOIN headings other ON other.level=own.level AND other.value=own.value JOIN urls other_url ON other_url.id=other.url_id JOIN page_metadata other_pm ON other_pm.url_id=other_url.id LEFT JOIN fetches other_fetch ON other_fetch.id=(SELECT id FROM fetches WHERE url_id=other_url.id ORDER BY attempt DESC,rowid DESC LIMIT 1) WHERE own.url_id=u.id AND own.level=1 AND length(trim(own.value))>0 AND other_url.crawl_id=u.crawl_id AND other.url_id<>u.id AND COALESCE(other_url.final_url,other_url.normalized_url)<>r.url AND other_fetch.body_state='complete')"
+        },
+        {
+          "label": "Over 70 characters",
+          "sql": "f.body_state='complete' AND length(trim((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0)))>0 AND length((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0)) > 70"
+        },
+        {
+          "label": "Multiple",
+          "sql": "f.body_state='complete' AND json_array_length(pm.html_evidence,'$.h1')>1"
+        }
+      ],
+      "scope": "r.hop=11 AND (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%')"
+    },
+    "h2": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Occurrences",
+          "sql": "CASE WHEN r.hop=11 THEN (json_array_length(pm.html_evidence,'$.h2')) END"
+        },
+        {
+          "label": "h2-1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "h2-2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 1)) END"
+        },
+        {
+          "label": "h2-length-1",
+          "sql": "CASE WHEN r.hop=11 THEN (length((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 0))) END"
+        },
+        {
+          "label": "h2-length-2",
+          "sql": "CASE WHEN r.hop=11 THEN (length((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 1))) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Missing",
+          "sql": "f.body_state='complete' AND pm.html_evidence IS NOT NULL AND trim(COALESCE((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 0),''))=''"
+        },
+        {
+          "label": "Duplicate",
+          "sql": "f.body_state='complete' AND EXISTS(SELECT 1 FROM headings own JOIN headings other ON other.level=own.level AND other.value=own.value JOIN urls other_url ON other_url.id=other.url_id JOIN page_metadata other_pm ON other_pm.url_id=other_url.id LEFT JOIN fetches other_fetch ON other_fetch.id=(SELECT id FROM fetches WHERE url_id=other_url.id ORDER BY attempt DESC,rowid DESC LIMIT 1) WHERE own.url_id=u.id AND own.level=2 AND length(trim(own.value))>0 AND other_url.crawl_id=u.crawl_id AND other.url_id<>u.id AND COALESCE(other_url.final_url,other_url.normalized_url)<>r.url AND other_fetch.body_state='complete')"
+        },
+        {
+          "label": "Over 70 characters",
+          "sql": "f.body_state='complete' AND length(trim((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 0)))>0 AND length((SELECT value FROM headings WHERE url_id=u.id AND level=2 ORDER BY ordinal LIMIT 1 OFFSET 0)) > 70"
+        },
+        {
+          "label": "Multiple",
+          "sql": "f.body_state='complete' AND json_array_length(pm.html_evidence,'$.h2')>1"
+        }
+      ],
+      "scope": "r.hop=11 AND (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%')"
+    },
+    "content": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Word Count",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%') AND f.body_state='complete' THEN pm.word_count END) END"
+        },
+        {
+          "label": "Language",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.language) END"
+        },
+        {
+          "label": "Hash",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT content_hash FROM content_fingerprints WHERE url_id=u.id)) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Exact Duplicates",
+          "sql": "f.body_state='complete' AND EXISTS(\n    SELECT 1 FROM content_fingerprints own JOIN content_fingerprints other ON other.content_hash=own.content_hash AND other.algorithm=own.algorithm\n    JOIN urls other_url ON other_url.id=other.url_id JOIN page_metadata other_pm ON other_pm.url_id=other_url.id\n    LEFT JOIN fetches other_fetch ON other_fetch.id=(SELECT id FROM fetches WHERE url_id=other_url.id ORDER BY attempt DESC,rowid DESC LIMIT 1)\n    WHERE own.url_id=u.id AND other.url_id<>u.id AND other_url.crawl_id=u.crawl_id AND COALESCE(other_url.final_url,other_url.normalized_url)<>r.url AND other_fetch.body_state='complete')"
+        }
+      ],
+      "scope": "r.hop=11 AND (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%')"
+    },
+    "images": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Size",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN f.size_state='unknown' THEN NULL ELSE f.size_bytes END) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Over 100kb",
+          "sql": "f.size_state<>'unknown' AND f.size_bytes>102400"
+        }
+      ],
+      "scope": "r.hop=11 AND lower(f.content_type) LIKE 'image/%'"
+    },
+    "canonicals": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Occurrences",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN pm.html_evidence IS NOT NULL OR (SELECT COUNT(*) FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')))>0 THEN (SELECT COUNT(*) FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link'))) END) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        },
+        {
+          "label": "Canonical Link Element 1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM canonicals WHERE url_id=u.id ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "Canonical Link Element 2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM canonicals WHERE url_id=u.id ORDER BY ordinal LIMIT 1 OFFSET 1)) END"
+        },
+        {
+          "label": "HTTP Canonical 1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link' ORDER BY h.rowid,entry.key) LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "HTTP Canonical 2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link' ORDER BY h.rowid,entry.key) LIMIT 1 OFFSET 1)) END"
+        },
+        {
+          "label": "Meta Robots 1",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[0]')) END"
+        },
+        {
+          "label": "Meta Robots 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[1]')) END"
+        },
+        {
+          "label": "X-Robots-Tag 1",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 0) END"
+        },
+        {
+          "label": "X-Robots-Tag 2",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 1) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 1) END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Contains Canonical",
+          "sql": "(SELECT COUNT(*) FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')))>0"
+        },
+        {
+          "label": "Self Referencing",
+          "sql": "EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved=r.url)"
+        },
+        {
+          "label": "Canonicalised",
+          "sql": "EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>r.url)"
+        },
+        {
+          "label": "Missing",
+          "sql": "(lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%') AND f.body_state='complete' AND (pm.html_evidence IS NOT NULL OR EXISTS(SELECT 1 FROM issue_occurrences WHERE url_id=u.id AND rule_id='canonical.missing')) AND (SELECT COUNT(*) FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')))=0"
+        },
+        {
+          "label": "Multiple",
+          "sql": "(SELECT COUNT(*) FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')))>1"
+        },
+        {
+          "label": "Contains Fragment URL",
+          "sql": "EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE instr(target,'#')>0)"
+        }
+      ],
+      "scope": "r.hop=11 AND ((lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%') OR (SELECT COUNT(*) FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')))>0)"
+    },
+    "pagination": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        },
+        {
+          "label": "Canonical Link Element 1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM canonicals WHERE url_id=u.id ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "Canonical Link Element 2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM canonicals WHERE url_id=u.id ORDER BY ordinal LIMIT 1 OFFSET 1)) END"
+        },
+        {
+          "label": "HTTP Canonical 1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link' ORDER BY h.rowid,entry.key) LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "HTTP Canonical 2",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT target FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link' ORDER BY h.rowid,entry.key) LIMIT 1 OFFSET 1)) END"
+        },
+        {
+          "label": "Meta Robots 1",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[0]')) END"
+        },
+        {
+          "label": "Meta Robots 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[1]')) END"
+        },
+        {
+          "label": "X-Robots-Tag 1",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 0) END"
+        },
+        {
+          "label": "X-Robots-Tag 2",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 1) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 1) END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Pagination annotations are not stored by this crawler yet."
+    },
+    "directives": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Meta Robots 1",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[0]')) END"
+        },
+        {
+          "label": "Meta Robots 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.metaRobots[1]')) END"
+        },
+        {
+          "label": "X-Robots-Tag 1",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 0) END"
+        },
+        {
+          "label": "X-Robots-Tag 2",
+          "sql": "CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='x-robots-tag' ORDER BY rowid LIMIT 1 OFFSET 1) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='x-robots-tag' ORDER BY entry.key LIMIT 1 OFFSET 1) END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Noindex",
+          "sql": "(EXISTS(SELECT 1 FROM issue_occurrences WHERE url_id=u.id AND rule_id='directives.noindex') OR EXISTS(SELECT 1 FROM issue_occurrences WHERE url_id=u.id AND rule_id='directives.header_noindex'))"
+        }
+      ],
+      "scope": "r.hop=11 AND (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%')"
+    },
+    "hreflang": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Title 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.title) END"
+        },
+        {
+          "label": "Title 2",
+          "sql": "CASE WHEN r.hop=11 THEN (json_extract(pm.html_evidence,'$.titles[1]')) END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Hreflang extraction and return-link analysis are not available yet."
+    },
+    "javascript": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Unique Inlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT source_url_id) FROM (SELECT source_url_id FROM links WHERE target_url_id=u.id UNION ALL SELECT source_url_id FROM resource_refs WHERE target_url_id=u.id))) END"
+        },
+        {
+          "label": "Unique Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT normalized_target) FROM links WHERE source_url_id=u.id AND is_internal=1)) END"
+        },
+        {
+          "label": "Unique External Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT normalized_target) FROM links WHERE source_url_id=u.id AND is_internal=0)) END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "This view requires JavaScript rendering and original-versus-rendered extraction."
+    },
+    "links": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        },
+        {
+          "label": "Crawl Depth",
+          "sql": "u.depth"
+        },
+        {
+          "label": "Unique Inlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT source_url_id) FROM (SELECT source_url_id FROM links WHERE target_url_id=u.id UNION ALL SELECT source_url_id FROM resource_refs WHERE target_url_id=u.id))) END"
+        },
+        {
+          "label": "Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM links WHERE source_url_id=u.id AND is_internal=1)) END"
+        },
+        {
+          "label": "Unique Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT normalized_target) FROM links WHERE source_url_id=u.id AND is_internal=1)) END"
+        },
+        {
+          "label": "External Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM links WHERE source_url_id=u.id AND is_internal=0)) END"
+        },
+        {
+          "label": "Unique External Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT normalized_target) FROM links WHERE source_url_id=u.id AND is_internal=0)) END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "Pages Without Internal Outlinks",
+          "sql": "(SELECT COUNT(*) FROM links WHERE source_url_id=u.id AND is_internal=1)=0"
+        }
+      ],
+      "scope": "r.hop=11 AND (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%')"
+    },
+    "amp": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        },
+        {
+          "label": "Title 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.title) END"
+        },
+        {
+          "label": "Title 1 Length",
+          "sql": "CASE WHEN r.hop=11 THEN (length(pm.title)) END"
+        },
+        {
+          "label": "H1-1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "H1-1 Length",
+          "sql": "CASE WHEN r.hop=11 THEN (length((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0))) END"
+        },
+        {
+          "label": "Size",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN f.size_state='unknown' THEN NULL ELSE f.size_bytes END) END"
+        },
+        {
+          "label": "Word Count",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%') AND f.body_state='complete' THEN pm.word_count END) END"
+        },
+        {
+          "label": "Crawl Depth",
+          "sql": "u.depth"
+        },
+        {
+          "label": "Response Time",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN r.hop=11 THEN f.response_time_ms / 1000.0 END) END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "AMP discovery and validation are not available yet."
+    },
+    "structured-data": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Structured data extraction and validation are not available yet."
+    },
+    "sitemaps": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content Type",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        },
+        {
+          "label": "URLs In Sitemap",
+          "sql": "(SELECT COUNT(DISTINCT entry.sitemap_id) FROM sitemap_entries entry JOIN sitemaps sitemap ON sitemap.id=entry.sitemap_id WHERE sitemap.crawl_id=u.crawl_id AND entry.url=r.url)>0"
+        },
+        {
+          "label": "URLs Not In Sitemap",
+          "sql": "(SELECT COUNT(DISTINCT entry.sitemap_id) FROM sitemap_entries entry JOIN sitemaps sitemap ON sitemap.id=entry.sitemap_id WHERE sitemap.crawl_id=u.crawl_id AND entry.url=r.url)=0"
+        },
+        {
+          "label": "Non-Indexable URLs in Sitemap",
+          "sql": "(SELECT COUNT(DISTINCT entry.sitemap_id) FROM sitemap_entries entry JOIN sitemaps sitemap ON sitemap.id=entry.sitemap_id WHERE sitemap.crawl_id=u.crawl_id AND entry.url=r.url)>0 AND (pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)))"
+        },
+        {
+          "label": "URLs In Multiple Sitemaps",
+          "sql": "(SELECT COUNT(DISTINCT entry.sitemap_id) FROM sitemap_entries entry JOIN sitemaps sitemap ON sitemap.id=entry.sitemap_id WHERE sitemap.crawl_id=u.crawl_id AND entry.url=r.url)>1"
+        }
+      ],
+      "scope": "r.hop=11"
+    },
+    "pagespeed": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Connect a PageSpeed Insights integration to collect these measurements. Integration is not available yet."
+    },
+    "mobile": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Mobile rendering and PageSpeed measurements are not available yet."
+    },
+    "accessibility": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content Type",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Accessibility auditing is not available yet."
+    },
+    "custom-search": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        }
+      ],
+      "scope": "r.hop=11"
+    },
+    "custom-extraction": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        }
+      ],
+      "filters": [
+        {
+          "label": "All",
+          "sql": "1=1"
+        }
+      ],
+      "scope": "r.hop=11"
+    },
+    "custom-javascript": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content Type",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Custom JavaScript execution is not available yet."
+    },
+    "analytics": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "An Analytics integration is required. Integration is not available yet."
+    },
+    "search-console": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "A Search Console integration is required. Integration is not available yet."
+    },
+    "validation": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "HTML validation and carbon measurements are not collected yet."
+    },
+    "link-metrics": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Title 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.title) END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Backlink provider integrations are not available yet."
+    },
+    "ai": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Content Type",
+          "sql": "CASE WHEN r.hop=11 THEN f.content_type ELSE CASE WHEN r.hop=11 THEN (SELECT value FROM response_headers WHERE fetch_id=f.id AND lower(name)='content-type' ORDER BY rowid LIMIT 1 OFFSET 0) ELSE (SELECT json_extract(entry.value,'$[1]') FROM json_each(r.headers) entry WHERE lower(json_extract(entry.value,'$[0]'))='content-type' ORDER BY entry.key LIMIT 1 OFFSET 0) END END"
+        },
+        {
+          "label": "Status Code",
+          "sql": "r.status"
+        },
+        {
+          "label": "Status",
+          "sql": "CASE r.status WHEN 200 THEN 'OK' WHEN 201 THEN 'Created' WHEN 204 THEN 'No Content' WHEN 301 THEN 'Moved Permanently' WHEN 302 THEN 'Found' WHEN 304 THEN 'Not Modified' WHEN 307 THEN 'Temporary Redirect' WHEN 308 THEN 'Permanent Redirect' WHEN 400 THEN 'Bad Request' WHEN 401 THEN 'Unauthorized' WHEN 403 THEN 'Forbidden' WHEN 404 THEN 'Not Found' WHEN 410 THEN 'Gone' WHEN 429 THEN 'Too Many Requests' WHEN 500 THEN 'Internal Server Error' WHEN 502 THEN 'Bad Gateway' WHEN 503 THEN 'Service Unavailable' ELSE CAST(r.status AS TEXT) END"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Indexability Status",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Redirected' WHEN pm.indexability='indexable' AND EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Canonicalised' ELSE pm.indexability_reason END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "Configured AI prompts and an AI integration are required. Integration is not available yet."
+    },
+    "change-detection": {
+      "columns": [
+        {
+          "label": "Address",
+          "sql": "r.url"
+        },
+        {
+          "label": "Indexability",
+          "sql": "CASE WHEN r.hop<>11 THEN 'Non-Indexable' WHEN (pm.indexability='indexable' AND NOT EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url))) THEN 'Indexable' WHEN pm.indexability='non_indexable' OR EXISTS(SELECT 1 FROM (SELECT target,spider_resolve_url(target,COALESCE(spider_resolve_url(json_extract(pm.html_evidence,'$.baseHref'),COALESCE(u.final_url,u.normalized_url)),COALESCE(u.final_url,u.normalized_url))) AS resolved FROM canonicals WHERE url_id=u.id\n  UNION ALL SELECT target,spider_resolve_url(target,COALESCE(u.final_url,u.normalized_url)) FROM (SELECT entry.value AS target FROM response_headers h, json_each(spider_http_canonicals(h.value,COALESCE(u.final_url,u.normalized_url))) entry WHERE h.fetch_id=f.id AND lower(h.name)='link')) WHERE resolved<>COALESCE(u.final_url,u.normalized_url)) THEN 'Non-Indexable' ELSE 'Unknown' END"
+        },
+        {
+          "label": "Title 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.title) END"
+        },
+        {
+          "label": "Meta Description 1",
+          "sql": "CASE WHEN r.hop=11 THEN (pm.meta_description) END"
+        },
+        {
+          "label": "H1-1",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT value FROM headings WHERE url_id=u.id AND level=1 ORDER BY ordinal LIMIT 1 OFFSET 0)) END"
+        },
+        {
+          "label": "Word Count",
+          "sql": "CASE WHEN r.hop=11 THEN (CASE WHEN (lower(f.content_type) LIKE 'text/html%' OR lower(f.content_type) LIKE 'application/xhtml+xml%') AND f.body_state='complete' THEN pm.word_count END) END"
+        },
+        {
+          "label": "Crawl Depth",
+          "sql": "u.depth"
+        },
+        {
+          "label": "Inlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM (SELECT source_url_id FROM links WHERE target_url_id=u.id UNION ALL SELECT source_url_id FROM resource_refs WHERE target_url_id=u.id))) END"
+        },
+        {
+          "label": "Unique Inlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT source_url_id) FROM (SELECT source_url_id FROM links WHERE target_url_id=u.id UNION ALL SELECT source_url_id FROM resource_refs WHERE target_url_id=u.id))) END"
+        },
+        {
+          "label": "Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM links WHERE source_url_id=u.id AND is_internal=1)) END"
+        },
+        {
+          "label": "Unique Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT normalized_target) FROM links WHERE source_url_id=u.id AND is_internal=1)) END"
+        },
+        {
+          "label": "External Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(*) FROM links WHERE source_url_id=u.id AND is_internal=0)) END"
+        },
+        {
+          "label": "Unique External Outlinks",
+          "sql": "CASE WHEN r.hop=11 THEN ((SELECT COUNT(DISTINCT normalized_target) FROM links WHERE source_url_id=u.id AND is_internal=0)) END"
+        }
+      ],
+      "filters": [],
+      "scope": "r.hop=11",
+      "requirement": "This view requires a stored comparison between two crawls. Crawl comparison is not available yet."
+    }
+  }
+}

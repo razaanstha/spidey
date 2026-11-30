@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+
+[package]
+name = "spidey-desktop"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+publish = false
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a", default-features = false, features = ["accessibility", "metal-backend", "native-file-dialog", "svg", "tooling"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+url = "=2.5.8"
+
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "af6b1fdd9537a3f278f9c85e0f0893f1e773302a" }
+
+[profile.dev]
+debug = 0
+incremental = false

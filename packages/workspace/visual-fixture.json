@@ -1,0 +1,83 @@
+{
+  "rows": [
+    {
+      "id": "home",
+      "cursor": 1,
+      "url": "https://example.com/",
+      "status": 200,
+      "title": "Example home",
+      "description": "Example website",
+      "h1": "Example home",
+      "canonical": "https://example.com/",
+      "issueCount": 0,
+      "indexability": "indexable",
+      "contentType": "text/html",
+      "depth": 0,
+      "wordCount": 120,
+      "inlinks": 0,
+      "responseTimeMs": 12,
+      "sizeBytes": 120,
+      "sizeState": "measured",
+      "bodyState": "complete"
+    },
+    {
+      "id": "missing",
+      "cursor": 2,
+      "url": "https://example.com/missing",
+      "status": 404,
+      "title": "Missing page",
+      "description": null,
+      "h1": "Missing page",
+      "canonical": "https://example.com/missing",
+      "issueCount": 2,
+      "indexability": "non_indexable",
+      "contentType": "text/html",
+      "depth": 1,
+      "wordCount": 120,
+      "inlinks": 1,
+      "responseTimeMs": 12,
+      "sizeBytes": 120,
+      "sizeState": "measured",
+      "bodyState": "complete"
+    }
+  ],
+  "progress": {
+    "total": 2,
+    "completed": 2,
+    "queued": 0,
+    "active": 0,
+    "failed": 0,
+    "excluded": 0
+  },
+  "inspection": {
+    "urlId": "home",
+    "requestedUrl": "https://example.com/",
+    "normalizedUrl": "https://example.com/",
+    "finalUrl": "https://example.com/",
+    "status": 200,
+    "contentType": "text/html",
+    "sizeBytes": 120,
+    "sizeState": "measured",
+    "bodyState": "complete",
+    "headers": [
+      {
+        "name": "content-type",
+        "value": "text/html"
+      }
+    ],
+    "issues": [],
+    "inlinks": [],
+    "outlinks": [],
+    "resources": [],
+    "redirects": [],
+    "error": null
+  },
+  "groups": [
+    {
+      "ruleId": "response.not_found",
+      "title": "Not found",
+      "priority": "high",
+      "count": 2
+    }
+  ]
+}
