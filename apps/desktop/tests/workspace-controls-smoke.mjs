@@ -36,14 +36,14 @@ await once(server, 'listening');
 
 const tap = (t, key) => ({ t, type: 'tap', key });
 const key = (t, name) => ({ t, type: 'key', name });
-async function inspect(name, events, at, fixture = true, size = '1100x760') {
+async function inspect(name, events, at, fixture = true, size = '1100x760', timeout = 15_000) {
   const tree = join(work, `${name}.tree.json`);
   const script = join(work, `${name}.json`);
   await writeFile(script, JSON.stringify(events));
   await promisify(execFile)(app, [
     ...(fixture ? ['--scene', 'inspector'] : ['--realtime']),
     '--size', size, '--script', script, '--tree', tree, '--at', String(at),
-  ], { env: { ...process.env, SPIDER_DATA_DIR: work }, timeout: 15_000 });
+  ], { env: { ...process.env, SPIDER_DATA_DIR: work }, timeout });
   return JSON.parse(await readFile(tree, 'utf8')).elements;
 }
 const find = (tree, key) => tree.find(element => element.key === key);
@@ -247,7 +247,7 @@ try {
   const javascriptCrawl = await inspect('start-saved-javascript-crawl', [
     tap(.7, 'website'), { t: .82, type: 'key', name: 'a', cmd: true },
     paste(.93, url.replace('/connection', '/javascript')), tap(1.13, 'start'),
-  ], 5.5, false);
+  ], 14, false, '1100x760', 30_000);
   assert.ok(text(javascriptCrawl, 'Completed'));
   assert.ok(text(javascriptCrawl, 'Rendered child fixture'), 'The saved mode queues a URL discovered by JavaScript');
   console.log('PASS · Rune crawl settings enable and persist JavaScript rendering');

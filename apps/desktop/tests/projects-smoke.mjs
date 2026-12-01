@@ -55,9 +55,12 @@ async function render(name, events, at, profile = work) {
   const actions = join(work, `${name}.json`);
   const tree = join(work, `${name}.tree`);
   await writeFile(actions, JSON.stringify(events));
-  await promisify(execFile)(app, ['--realtime', '--script', actions, '--tree', tree, '--at', String(at)], {
+  const windows = process.platform === 'win32';
+  // Hosted Windows renders offscreen through software. Keep scripted frames within its budget.
+  const frameRate = windows ? ['--fps', '20'] : [];
+  await promisify(execFile)(app, ['--realtime', ...frameRate, '--script', actions, '--tree', tree, '--at', String(at)], {
     env: { ...process.env, SPIDER_DATA_DIR: profile },
-    timeout: 20_000,
+    timeout: windows ? 90_000 : 20_000,
   });
   const elements = await readTree(name);
   return elements.flatMap(element => element.text === undefined ? [] : [element.text]);
