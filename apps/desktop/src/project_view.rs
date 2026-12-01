@@ -41,11 +41,17 @@ pub(super) fn status_label(status: &str) -> &'static str {
     }
 }
 
-pub(super) fn navigation(state: &Workspace, p: &Palette, inset: f32, window_width: f32) -> El {
+pub(super) fn navigation(
+    state: &Workspace,
+    p: &Palette,
+    insets: rune::ChromeInsets,
+    window_width: f32,
+) -> El {
     let active = state.projects.active();
     let mut tabs = row().key("project-tab-strip").gap(4.0).h(28.0);
     let count = state.projects.tabs().len();
-    let width = ((window_width - inset - 176.0) / count.max(1) as f32 - 4.0).clamp(104.0, 224.0);
+    let available_width = window_width - insets.leading - insets.trailing - 176.0;
+    let width = (available_width / count.max(1) as f32 - 4.0).clamp(104.0, 224.0);
 
     for &id in state.projects.tabs() {
         let Some(project) = state
@@ -202,8 +208,8 @@ pub(super) fn navigation(state: &Workspace, p: &Palette, inset: f32, window_widt
         .w_full()
         .center_y()
         .gap(6.0)
-        .pr(10.0)
-        .pl(inset + 10.0)
+        .pr(insets.trailing + 10.0)
+        .pl(insets.leading + 10.0)
         .fill(p.get("background"))
         .border_sides([0.0, 0.0, 1.0, 0.0], p.get("line"))
         .window_drag()

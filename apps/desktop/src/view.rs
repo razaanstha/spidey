@@ -664,7 +664,7 @@ pub fn render(state: &Workspace, cx: &mut Cx<Workspace>) -> El {
         .child(project_view::navigation(
             state,
             p,
-            cx.titlebar_inset(),
+            cx.chrome_insets(),
             window[0],
         ));
     if let Some(id) = state
