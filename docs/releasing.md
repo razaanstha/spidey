@@ -1,6 +1,6 @@
 # Prepare a Spidey Desktop release
 
-The workflow builds and tests three packages for each version, targeting macOS 14+ on Apple Silicon, Windows x64, and Linux x64 on Ubuntu 24.04 or compatible systems. It runs on pull requests, pushes to `main`, and manual dispatches. Download the ZIP for your OS and its checksum from the workflow run's **Artifacts** section. The macOS test build is ad-hoc signed. The Windows and Linux test ZIPs contain portable executables. Version tags also run the separate Developer ID signing job and populate a GitHub Release draft.
+The workflow builds and tests macOS 14+ on Apple Silicon, Windows x64, and Linux x64 on Ubuntu 24.04 or compatible systems. It runs on release tag pushes, on demand from **Actions → Spidey Desktop → Run workflow**, and on pull requests that touch files outside the documentation paths. Branch pushes and pull requests that change only `README.md`, `AGENTS.md`, or `docs/` skip the workflow. Download tested ZIPs and checksums from the workflow run’s **Artifacts** section.
 
 ## Local bundle
 
@@ -16,7 +16,13 @@ The version and build number come from `version` and `spideyBuild` in `package.j
 
 On Windows x64 or Linux x64, run `npm run bundle:portable` with the same Rust and Node toolchains. Run `npm run test:portable` on a desktop session, or use `xvfb-run -a npm run test:portable` on headless Linux with a Vulkan software driver installed. Extract the complete ZIP before launching `Spidey/spidey-desktop.exe` on Windows or `Spidey/spidey-desktop` on Linux. Keep `spider-native` beside the app. Each archive contains the version and license notices. For Linux, use the system Vulkan loader and a graphics driver. Native file dialogs use the desktop's XDG portal.
 
-## GitHub setup
+## Cut a preview release
+
+1. Update `version` and increment `spideyBuild` in `package.json`. Merge the release commit into the default branch.
+2. Push a matching tag such as `preview-0.2.0`. After the three platform builds pass, GitHub Actions creates a draft prerelease with the tested ZIPs and their checksums. The Mac ZIP is ad-hoc signed and can be built without Apple credentials.
+3. Verify the downloads, review the release notes, and publish the draft. The generated notes explain the macOS Gatekeeper warning on first launch.
+
+## Set up Apple signing for notarized releases
 
 In the standalone GitHub repository, create an environment named `macos-release`. Restrict it to release tags matching `v*` and configure maintainers to approve its job. Protect those tags so maintainers create them from reviewed commits. Enable immutable releases for published assets if available.
 
@@ -40,7 +46,7 @@ The signing job imports the certificate into a temporary runner keychain and del
 
 [GitHub deployments and environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) · [Apple notarization workflow](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow)
 
-## Cut a release
+## Cut a notarized release
 
 1. Set the version and increase `spideyBuild` in `package.json`. Merge the release commit into the default branch. For beta releases, use a version such as `0.2.0-beta.1`.
 2. Push a matching tag such as `v0.2.0-beta.1`. The workflow requires the tagged commit to be on the default branch.

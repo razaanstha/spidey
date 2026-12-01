@@ -2,9 +2,12 @@ name: Spidey Desktop
 
 on:
   pull_request:
+    paths-ignore:
+      - README.md
+      - AGENTS.md
+      - 'docs/**'
   push:
-    branches: [main]
-    tags: ['v*']
+    tags: ['v[0-9]*', 'preview-[0-9]*']
   workflow_dispatch:
 
 permissions:
@@ -12,7 +15,7 @@ permissions:
 
 concurrency:
   group: desktop-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
@@ -117,10 +120,37 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  preview:
+    name: Prepare ad-hoc-signed preview release
+    needs: [macos, portable]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'preview-')
+    runs-on: macos-15
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: spidey-*
+          path: apps/desktop/dist/release
+          merge-multiple: true
+      - name: Attach all tested ZIPs and checksums to a draft prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash scripts/draft-github-release.sh "$GITHUB_REF_NAME"
+
   release:
     name: Notarize and prepare GitHub release
     needs: [macos, portable]
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: macos-15
     timeout-minutes: 40
     environment: macos-release

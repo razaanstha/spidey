@@ -21,7 +21,9 @@ output="$root/apps/desktop/dist/release"
 
 if ! draft="$(gh release view "$tag" --json isDraft --jq .isDraft)"; then
   channel=()
-  if [[ "$version" == *-beta.* ]]; then
+  if [[ "$tag" == preview-* ]]; then
+    channel=(--prerelease --notes 'The macOS build is ad-hoc signed and has no Apple notarization ticket. Gatekeeper may block the first launch. [Apple’s first-launch instructions](https://support.apple.com/en-us/102445#if-you-want-to-open-an-app-that-hasnt-been-notarized-or-is-from-an-unidentified-developer)')
+  elif [[ "$version" == *-beta.* ]]; then
     channel=(--prerelease)
   fi
   gh release create "$tag" --verify-tag --draft --generate-notes --title "Spidey $version" "${channel[@]}"
@@ -46,7 +48,11 @@ for asset in "${packages[@]}"; do
     if [[ "$asset" == *-macos-arm64.zip ]]; then
       ditto -x -k "$asset" extracted
       codesign --verify --deep --strict extracted/Spidey.app
-      xcrun stapler validate extracted/Spidey.app
+      if [[ "$tag" == preview-* ]]; then
+        codesign -dv extracted/Spidey.app 2>&1 | grep -Fx 'Signature=adhoc'
+      else
+        xcrun stapler validate extracted/Spidey.app
+      fi
     fi
     if grep -Fxq "$asset.sha256" <<< "$assets"; then
       gh release download "$tag" --pattern "$asset.sha256" --dir "$work"
