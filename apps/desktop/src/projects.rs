@@ -272,6 +272,8 @@ impl ProjectStore {
             let mut file = File::create(&temporary)?;
             file.write_all(&data)?;
             file.sync_all()?;
+            // Release the file handle before replacing the registry on Windows.
+            drop(file);
             fs::rename(&temporary, directory.join("projects.json"))
         })();
         if result.is_err() {

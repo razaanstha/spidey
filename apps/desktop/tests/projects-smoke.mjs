@@ -89,6 +89,8 @@ try {
     tap(1.75, 'open-website-submit'), tap(2.1, 'home-tab'),
   ], 2.45, blankProfile);
   const unusedLayout = await readTree('unused-tabs');
+  const saveError = unusedLayout.find(element => element.text?.includes('Could not save projects.'));
+  assert.ok(!saveError, saveError?.text);
   assert.ok(unusedLayout.some(element => element.key === 'home-projects'));
   assert.ok(!unusedLayout.some(element => /^home-project-\d+$/.test(element.key ?? '')));
   const unusedRegistry = JSON.parse(await readFile(join(blankProfile, 'projects.json'), 'utf8'));
