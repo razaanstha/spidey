@@ -31,9 +31,7 @@ function rust(command, options) {
   run('cargo', ['+1.98.1', command, '--release', '--locked', ...options], {
     env: { ...env, CARGO_TARGET_DIR: join(root, 'target') },
   });
-  // The desktop lock uses crates.io. The crawler workspace has its own registry source.
   run('cargo', ['+1.99.1', command, '--release', '--locked', '--manifest-path', join(desktop, 'Cargo.toml')], {
-    cwd: tmpdir(),
     env: { ...env, CARGO_TARGET_DIR: join(desktop, 'target') },
   });
 }

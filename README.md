@@ -12,7 +12,7 @@ npm run build
 open apps/desktop/dist/Spidey.app
 ```
 
-`npm run open` builds and launches the app. The bundle contains the Rune UI, the native crawler, and the WebKit renderer. It is ad-hoc signed for local use. Cargo fetches dependencies from crates.io, the pinned Rune Git revision, and the crawler's WASIX registry mirror. The app uses native macOS binaries at runtime.
+`npm run open` builds and launches the app. The bundle contains the Rune UI, the native crawler, and the WebKit renderer. It is ad-hoc signed for local use. Cargo fetches dependencies from crates.io and the pinned Rune Git revision. The app uses native macOS binaries at runtime.
 
 Spidey opens a blank Crawl tab whenever you have no projects, including after deleting the last workspace. Use **+** or **⌘T** to open another blank tab. A new tab appears on **Home** after you start a crawl, save crawl settings, a view or a rule, or restore a backup. Enter a URL and select **Start** to name the workspace for the site and begin crawling. Home also lets you enter a domain or URL and select **Open workspace**. Entering another URL on the same host and port from Home reuses that workspace and fills the crawl URL. Every project gets its own tab, crawl history, custom rules, and saved views. You can switch tabs or close a tab while its crawl runs in the background. Tabs for saved workspaces are remembered across app launches. Use **Control–Tab** to cycle through tabs and **⌘1** for Home. Drag to reorder project tabs, open the titlebar dropdown to jump to an overflowed tab, or right-click a tab for close options.
 

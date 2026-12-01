@@ -23,9 +23,8 @@ cargo_bin="$(command -v cargo)"
 if [[ "${1:-}" != --test-renderer ]]; then
   (cd -- "$root" && CARGO_TARGET_DIR="$root/target" "$cargo_bin" +1.98.1 build --release --locked -p spider-native)
 fi
-# The renderer uses crates.io. The crawler's registry override applies at the repository root.
 (
-  cd -- "${TMPDIR:-/tmp}"
+  cd -- "$root"
   if [[ -n "${SPIDEY_DESKTOP_RUSTUP_HOME:-}" ]]; then
     export RUSTUP_HOME="$SPIDEY_DESKTOP_RUSTUP_HOME"
   fi
