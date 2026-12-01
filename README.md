@@ -1,8 +1,8 @@
 # Spidey Desktop
 
-Spidey is a native SEO crawler for Apple Silicon Macs. It uses Rune for the workspace, Rust for crawling and analysis, and SQLite for local project data. The crawler connects directly over HTTP and HTTPS. **Test connection** checks the current URL from the native crawler.
+Spidey is a native SEO crawler for macOS, Windows, and Linux. It uses Rune for the workspace, Rust for crawling and analysis, and SQLite for local project data. The crawler connects directly over HTTP and HTTPS. **Test connection** checks the current URL from the native crawler.
 
-## Build and open
+## Build and open on macOS
 
 Install the Xcode command-line tools (`xcode-select --install`), rustup, and Node.js 24 or later. Run these commands from the repository root.
 
@@ -61,9 +61,13 @@ The results table scrolls through the full filtered result set. SQLite serves bo
 
 The desktop binary accepts Rune’s `--snap`, `--tree`, and `--script` tooling. For a deterministic populated workspace, use `--scene inspector` with a snapshot or tree capture. It loads the bundled visual fixture.
 
-## Releases
+## Platform downloads
 
-Run `npm run bundle` to build a versioned Apple Silicon ZIP and SHA-256 checksum for local testing. GitHub Actions also packages the app and prepares notarized release drafts from version tags. [Release setup](docs/releasing.md)
+GitHub Actions builds test downloads for macOS 14+ on Apple Silicon, Windows x64, and Linux x64. Windows and Linux use portable ZIPs. Their crawls use the original HTML. JavaScript rendering uses the WebKit helper included in the Mac build.
+
+Crawl data lives in the current user's application data folder. Windows uses `%LOCALAPPDATA%/Spidey`. Linux uses `$XDG_DATA_HOME/spidey` or `~/.local/share/spidey`. macOS uses the existing Spider profile described above.
+
+Run `npm run bundle` on macOS or `npm run bundle:portable` on Windows or Linux to build a versioned test ZIP and SHA-256 checksum. Version tags prepare a GitHub Release draft after the platform checks and Mac notarization. [Build requirements and release setup](docs/releasing.md)
 
 ## License
 

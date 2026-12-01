@@ -15,10 +15,13 @@ const MAX_HTML: usize = 4 * 1024 * 1024;
 const MAX_REPLY: usize = 6 * MAX_HTML + 4096;
 
 pub fn executable() -> Result<PathBuf> {
+    if !cfg!(target_os = "macos") {
+        return Err("JavaScript rendering is available on macOS. Choose HTML only for this build.".into());
+    }
     let path = std::env::current_exe()
         .map_err(|error| error.to_string())?
         .with_file_name("spidey-webkit");
-    if cfg!(target_os = "macos") && path.is_file() {
+    if path.is_file() {
         Ok(path)
     } else {
         Err("JavaScript rendering requires the packaged Spidey WebKit helper.".into())

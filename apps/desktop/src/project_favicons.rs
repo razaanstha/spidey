@@ -5,7 +5,6 @@ use std::{
     fs::{self, File},
     io::{self, Read, Write},
     path::{Path, PathBuf},
-    process::Command,
     sync::{
         Arc,
         mpsc::{self, Receiver, Sender},
@@ -198,7 +197,7 @@ fn load(path: &Path, origin: &str, decoder: &ImageCache) -> Option<Image> {
     if let Some((image, true)) = cached.as_ref() {
         return Some(image.clone());
     }
-    if let Ok(output) = Command::new(engine::executable())
+    if let Ok(output) = engine::command()
         .arg("--favicon")
         .arg(origin)
         .output()

@@ -14,7 +14,6 @@ use std::{
     io::{self, Write},
     mem,
     path::{Path, PathBuf},
-    process::Command,
     sync::mpsc::{self, Receiver, Sender},
     thread::{self, JoinHandle},
 };
@@ -305,7 +304,7 @@ fn workspace_files_exist(database: &Path) -> bool {
 
 fn workspace_is_empty(database: &Path) -> bool {
     !workspace_files_exist(database)
-        || Command::new(engine::executable())
+        || engine::command()
             .arg("--workspace-has-data")
             .arg(database)
             .output()
@@ -667,7 +666,7 @@ impl Workspace {
         if self.ready {
             return;
         }
-        let store = match ProjectStore::open(engine::data_directory(), wake.clone()) {
+        let store = match engine::data_directory().and_then(|path| ProjectStore::open(path, wake.clone())) {
             Ok(store) => store,
             Err(error) => {
                 self.projects.storage_error = Some(format!(
@@ -1330,7 +1329,7 @@ impl Workspace {
         };
         if let Some(settings) = &project.crawl_settings {
             work.robots = robots_policy(&settings.robots);
-            work.javascript_rendering = settings.javascript_rendering;
+            work.javascript_rendering = cfg!(target_os = "macos") && settings.javascript_rendering;
             work.user_agent = TextEdit::new(&settings.user_agent);
             work.agent_loaded = true;
         }

@@ -486,37 +486,43 @@ try {
   await assert.rejects(native.call('crawl.start', {
     seedUrl: jsSeed, javascriptRendering: true, requestHeaders: 'X-Fixture: secret',
   }), /Choose HTML only/);
-  javascriptRequests.length = 0;
-  const rendered = await native.call('crawl.start', { seedUrl: jsSeed, javascriptRendering: true });
-  await native.call('crawl.pause', { crawlId: rendered.crawlId });
-  native.proc.stdin.end();
-  await native.exit;
-  native = writer();
-  await native.call('runtime.initialize');
-  await native.call('crawl.resume', { crawlId: rendered.crawlId });
-  await waitForCrawl(rendered.crawlId);
-  const renderedRows = (await native.call('urls.page', { crawlId: rendered.crawlId })).rows;
-  const renderedSeed = renderedRows.find(row => row.url === jsSeed);
-  const renderedDetails = await native.call('urls.inspect', { urlId: renderedSeed.id });
-  assert.equal(renderedSeed.title, 'Rendered title');
-  assert.equal(renderedSeed.h1, 'Rendered heading');
-  assert.equal(renderedSeed.canonical, '/js-child');
-  assert.equal(renderedDetails.rendering.originalTitle, 'Original');
-  assert.equal(renderedDetails.rendering.originalCanonical, '/js-seed');
-  assert.equal(renderedDetails.rendering.status, 'rendered');
-  assert.notEqual(renderedDetails.rendering.engineVersion, 'Unknown');
-  assert.equal(renderedDetails.rendering.renderedOnlyLinks, 2);
-  assert.equal(renderedRows.find(row => row.url.endsWith('/js-raw')).title, 'Raw-only link');
-  assert.equal(renderedRows.find(row => row.url.endsWith('/js-grandchild')).title, 'Grandchild');
-  assert.ok(javascriptRequests.includes('/js-data'));
-  assert.ok(!javascriptRequests.includes('/js-blocked'));
-  assert.equal(javascriptRequests.filter(path => path === '/js-seed').length, 1, 'WebKit reuses the original document response');
-  const large = await native.call('crawl.start', { seedUrl: seed + 'js-large', javascriptRendering: true });
-  await waitForCrawl(large.crawlId);
-  const [largeRow] = (await native.call('urls.page', { crawlId: large.crawlId })).rows;
-  assert.equal(largeRow.title, 'Large original page');
-  assert.match((await native.call('urls.inspect', { urlId: largeRow.id })).rendering.error, /Original HTML exceeds/);
-  console.log('PASS · opt-in WebKit crawling survives restart, follows rendered links recursively, retains original evidence and falls back on oversized HTML');
+  if (process.platform !== 'darwin') {
+    await assert.rejects(native.call('crawl.start', {
+      seedUrl: jsSeed, javascriptRendering: true,
+    }), /JavaScript rendering is available on macOS/);
+  } else {
+    javascriptRequests.length = 0;
+    const rendered = await native.call('crawl.start', { seedUrl: jsSeed, javascriptRendering: true });
+    await native.call('crawl.pause', { crawlId: rendered.crawlId });
+    native.proc.stdin.end();
+    await native.exit;
+    native = writer();
+    await native.call('runtime.initialize');
+    await native.call('crawl.resume', { crawlId: rendered.crawlId });
+    await waitForCrawl(rendered.crawlId);
+    const renderedRows = (await native.call('urls.page', { crawlId: rendered.crawlId })).rows;
+    const renderedSeed = renderedRows.find(row => row.url === jsSeed);
+    const renderedDetails = await native.call('urls.inspect', { urlId: renderedSeed.id });
+    assert.equal(renderedSeed.title, 'Rendered title');
+    assert.equal(renderedSeed.h1, 'Rendered heading');
+    assert.equal(renderedSeed.canonical, '/js-child');
+    assert.equal(renderedDetails.rendering.originalTitle, 'Original');
+    assert.equal(renderedDetails.rendering.originalCanonical, '/js-seed');
+    assert.equal(renderedDetails.rendering.status, 'rendered');
+    assert.notEqual(renderedDetails.rendering.engineVersion, 'Unknown');
+    assert.equal(renderedDetails.rendering.renderedOnlyLinks, 2);
+    assert.equal(renderedRows.find(row => row.url.endsWith('/js-raw')).title, 'Raw-only link');
+    assert.equal(renderedRows.find(row => row.url.endsWith('/js-grandchild')).title, 'Grandchild');
+    assert.ok(javascriptRequests.includes('/js-data'));
+    assert.ok(!javascriptRequests.includes('/js-blocked'));
+    assert.equal(javascriptRequests.filter(path => path === '/js-seed').length, 1, 'WebKit reuses the original document response');
+    const large = await native.call('crawl.start', { seedUrl: seed + 'js-large', javascriptRendering: true });
+    await waitForCrawl(large.crawlId);
+    const [largeRow] = (await native.call('urls.page', { crawlId: large.crawlId })).rows;
+    assert.equal(largeRow.title, 'Large original page');
+    assert.match((await native.call('urls.inspect', { urlId: largeRow.id })).rendering.error, /Original HTML exceeds/);
+    console.log('PASS · opt-in WebKit crawling survives restart, follows rendered links recursively, retains original evidence and falls back on oversized HTML');
+  }
   console.log('PASS · crawl, MCP, filtered CSV, browser ↔ desktop backups, restore rollback, saved views, rule edits, deletions, and historical page previews');
 } finally {
   for (const child of children) if (child.exitCode === null) child.stdin.end();

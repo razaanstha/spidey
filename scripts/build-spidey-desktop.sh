@@ -14,6 +14,11 @@ case "${1:-}" in
 esac
 
 export MACOSX_DEPLOYMENT_TARGET=14.0
+if [[ "${1:-}" != --test-renderer ]]; then
+  metadata="$(node "$root/scripts/release-version.mjs")"
+  read -r version build <<< "$metadata"
+  export SPIDEY_RELEASE_VERSION="$version"
+fi
 cargo_bin="$(command -v cargo)"
 if [[ "${1:-}" != --test-renderer ]]; then
   (cd -- "$root" && CARGO_TARGET_DIR="$root/target" "$cargo_bin" +1.98.1 build --release --locked -p spider-native)
@@ -34,9 +39,6 @@ fi
 if [[ "${1:-}" == --test-renderer ]]; then
   exit 0
 fi
-
-metadata="$(node "$root/scripts/release-version.mjs")"
-read -r version build <<< "$metadata"
 
 dist="$desktop/dist"
 mkdir -p -- "$dist"

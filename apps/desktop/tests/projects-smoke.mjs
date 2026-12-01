@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 const work = await mkdtemp(join(tmpdir(), 'spidey-projects-'));
-const app = fileURLToPath(new URL('../dist/Spidey.app/Contents/MacOS/spidey-desktop', import.meta.url));
+const app = process.argv[2] ?? fileURLToPath(new URL('../dist/Spidey.app/Contents/MacOS/spidey-desktop', import.meta.url));
 const responses = new Map();
 let release;
 const handle = (request, response) => {

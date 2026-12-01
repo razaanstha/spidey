@@ -35,27 +35,50 @@ struct EngineProcess {
     cancelled: bool,
 }
 
-pub fn executable() -> PathBuf {
-    std::env::var_os("SPIDER_NATIVE_ENGINE")
+pub fn command() -> Command {
+    let name = format!("spider-native{}", std::env::consts::EXE_SUFFIX);
+    let executable = std::env::var_os("SPIDER_NATIVE_ENGINE")
         .map(PathBuf::from)
-        .or_else(|| {
-            Some(
-                std::env::current_exe()
-                    .ok()?
-                    .parent()?
-                    .join("spider-native"),
-            )
-        })
-        .unwrap_or_else(|| PathBuf::from("spider-native"))
+        .or_else(|| Some(std::env::current_exe().ok()?.with_file_name(&name)))
+        .unwrap_or_else(|| PathBuf::from(name));
+    let command = Command::new(executable);
+    #[cfg(windows)]
+    let mut command = command;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        // The crawler communicates through pipes and does not need its own console window.
+        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    command
 }
 
-pub fn data_directory() -> PathBuf {
-    std::env::var_os("SPIDER_DATA_DIR")
+pub fn data_directory() -> Result<PathBuf, String> {
+    if let Some(directory) = std::env::var_os("SPIDER_DATA_DIR") {
+        return Ok(PathBuf::from(directory));
+    }
+
+    #[cfg(target_os = "macos")]
+    let directory = std::env::home_dir().map(|home| home.join("Library/Application Support/Spider"));
+    #[cfg(windows)]
+    let directory = platform_directory("LOCALAPPDATA")
+        .or_else(|| std::env::home_dir().map(|home| home.join("AppData/Local")))
+        .map(|local| local.join("Spidey"));
+    #[cfg(target_os = "linux")]
+    let directory = platform_directory("XDG_DATA_HOME")
+        .or_else(|| std::env::home_dir().map(|home| home.join(".local/share")))
+        .map(|local| local.join("spidey"));
+
+    directory
+        .filter(|directory| directory.is_absolute())
+        .ok_or_else(|| "No absolute application data directory is available.".into())
+}
+
+#[cfg(any(windows, target_os = "linux"))]
+fn platform_directory(variable: &str) -> Option<PathBuf> {
+    std::env::var_os(variable)
         .map(PathBuf::from)
-        .unwrap_or_else(|| {
-            PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
-                .join("Library/Application Support/Spider")
-        })
+        .filter(|path| path.is_absolute())
 }
 
 impl Engine {
@@ -71,7 +94,7 @@ impl Engine {
                     if running.cancelled {
                         return Ok(String::new());
                     }
-                    let mut child = Command::new(executable())
+                    let mut child = command()
                         .arg("--database")
                         .arg(database)
                         .stdin(Stdio::piped())

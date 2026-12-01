@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 
 mod engine;
 mod icons;
@@ -13,6 +14,11 @@ use serde_json::{Value, json};
 use workspace::{Panel, Workspace};
 
 fn main() {
+    if std::env::args_os().nth(1).is_some_and(|argument| argument == "--version") {
+        let version = option_env!("SPIDEY_RELEASE_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"));
+        println!("Spidey {version}");
+        return;
+    }
     App::new(AppSpec {
         setup: Some(Workspace::setup),
         poll: Some(Workspace::poll),

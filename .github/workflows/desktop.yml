@@ -55,9 +55,54 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  portable:
+    name: Build and verify ${{ matrix.platform }} x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-2025
+          - platform: linux
+            runner: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install Rust toolchains
+        run: rustup toolchain install 1.98.1 1.99.1 --profile minimal
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends libxkbcommon-dev libxkbcommon-x11-0 mesa-vulkan-drivers xvfb xauth zip unzip
+      - name: Build and package
+        run: npm run bundle:portable
+      - name: Test Rust workspace and renderer
+        run: node scripts/build-portable-desktop.mjs --test-rust
+      - name: Test portable Windows app
+        if: runner.os == 'Windows'
+        run: npm run test:portable
+      - name: Test portable Linux app
+        if: runner.os == 'Linux'
+        run: xvfb-run -a npm run test:portable
+      - name: Upload tested portable bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: spidey-portable-${{ matrix.platform }}-x64
+          path: apps/desktop/dist/bundles/*
+          if-no-files-found: error
+          compression-level: 0
+
   release:
     name: Notarize and prepare GitHub release
-    needs: macos
+    needs: [macos, portable]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: macos-15
     timeout-minutes: 40
@@ -101,7 +146,12 @@ jobs:
           read -r version _ <<< "$metadata"
           ditto -x -k "apps/desktop/dist/release/Spidey-$version-macos-arm64.zip" notarized
           node apps/desktop/tests/packaged-smoke.mjs "$PWD/notarized/Spidey.app/Contents/MacOS/spider-native"
-      - name: Attach the ZIP and checksum to a draft release
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          pattern: spidey-portable-*
+          path: apps/desktop/dist/release
+          merge-multiple: true
+      - name: Attach all tested ZIPs and checksums to a draft release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

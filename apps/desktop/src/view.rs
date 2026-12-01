@@ -264,7 +264,11 @@ fn native_catalog() -> &'static Value {
 
 pub fn requirement(view: &str) -> Option<&'static str> {
     if view == "javascript" {
-        return Some("Enable JavaScript (WebKit) in Crawl settings, then open a crawled URL’s Page Metadata to inspect rendering results.");
+        return Some(if cfg!(target_os = "macos") {
+            "Enable JavaScript (WebKit) in Crawl settings, then open a crawled URL’s Page Metadata to inspect rendering results."
+        } else {
+            "JavaScript rendering is available on macOS. This build crawls HTML."
+        });
     }
     native_catalog()["tabs"][view]["requirement"].as_str()
 }
@@ -1302,14 +1306,20 @@ fn sidebar(state: &Workspace, p: &Palette, width: f32) -> El {
                 ("ignore", "Ignore robots.txt"),
                 ("report", "Ignore and report"),
             ];
-            const RENDERING: &[(&str, &str)] = &[("html", "HTML only"), ("webkit", "JavaScript (WebKit)")];
-            col().w_full().gap(CONTROL_GAP)
-                .child(form_field("Rendering", features::picker(
-                    "rendering-mode", "Crawl rendering", RENDERING,
-                    if state.javascript_rendering { "webkit" } else { "html" }, p, true,
-                    |s, choice| s.javascript_rendering = choice == "webkit",
-                ), p))
-                .child(label("JavaScript rendering follows links added by scripts. Use HTML only for crawls with custom headers or HTTP Basic authentication.", SMALL, p.get("muted")).w_full().wrap())
+            let mut content = col().w_full().gap(CONTROL_GAP);
+            if cfg!(target_os = "macos") {
+                const RENDERING: &[(&str, &str)] = &[("html", "HTML only"), ("webkit", "JavaScript (WebKit)")];
+                content = content
+                    .child(form_field("Rendering", features::picker(
+                        "rendering-mode", "Crawl rendering", RENDERING,
+                        if state.javascript_rendering { "webkit" } else { "html" }, p, true,
+                        |s, choice| s.javascript_rendering = choice == "webkit",
+                    ), p))
+                    .child(label("JavaScript rendering follows links added by scripts. Use HTML only for crawls with custom headers or HTTP Basic authentication.", SMALL, p.get("muted")).w_full().wrap());
+            } else {
+                content = content.child(label("Rendering uses the original HTML. JavaScript rendering is available on macOS.", SMALL, p.get("muted")).w_full().wrap());
+            }
+            content
                 .child(form_field("Robots.txt", features::picker(
                     "robots-mode", "Robots.txt policy", ROBOTS, state.robots, p, true,
                     |s, choice| s.robots = choice,

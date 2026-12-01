@@ -2,7 +2,7 @@
 
 A maintainer pushes a version tag. GitHub Actions builds and verifies the supported packages, publishes one GitHub Release, and publishes the update feed. Installed copies of Spidey discover the new version through the native updater. Spidey checks in the background if the user enables it and asks before installing an update.
 
-The first supported package is **macOS 14+ on Apple Silicon**. The repository builds an ad-hoc-signed local bundle and includes a workflow for preparing a signed release draft. The native updater and feed are planned. The first public preview can ship as a manual download. The first stable release should include the native updater so later stable releases arrive in the app. [Current packaging script](../scripts/build-spidey-desktop.sh)
+The workflow targets **macOS 14+ on Apple Silicon**, **Windows x64**, and **Linux x64**. The repository builds platform test ZIPs and includes a workflow for attaching them to a release draft with a notarized Mac build. The native updater and feed are planned. The first public preview can ship as a manual download. The first stable release should include the native updater so later stable releases arrive in the app. [Current packaging script](../scripts/build-spidey-desktop.sh)
 
 ## 1. Version and channel
 
@@ -42,8 +42,8 @@ If the feed publish fails, users continue to see the last valid feed and the new
 | --- | --- | --- |
 | macOS Apple Silicon | Notarized ZIP and Sparkle | Run the signed upgrade rehearsal on macOS 14 and a current macOS version. |
 | macOS Intel | Prefer a universal ZIP when available. Use the same Sparkle flow. | Verify every embedded executable and framework supports Intel and run the crawl and update suites on Intel hardware. Preserve eligibility for older Intel builds if support later changes. |
-| Windows | Signed installer and WinGet once the package is listed. Direct downloads remain on GitHub Releases. | Port native app integration and data paths. Test clean install and upgrade on Windows. Establish JavaScript rendering support or label that feature unavailable for the port. |
-| Linux | Flatpak through an approved repository, with updates through Flatpak. | Test graphics, network and file permissions, persistent data paths, and upgrade. Establish JavaScript rendering support or label that feature unavailable for the port. |
+| Windows x64 | Portable ZIP for testing. Signed installer and WinGet for production distribution. | Test clean install and upgrade on Windows. JavaScript rendering remains available on macOS. |
+| Linux x64 | Portable ZIP for testing. Flatpak for package-managed distribution. | Test graphics, network and file permissions, persistent data paths, and upgrade. JavaScript rendering remains available on macOS. |
 
 CI adds a job per supported OS and architecture. Each job tests clean install, upgrade from the previous release, and preservation of local data. Package-manager submissions use the same release version. A platform becomes a published target only after its release checks pass.
 
