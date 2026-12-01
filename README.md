@@ -1,38 +1,52 @@
 # Spidey Desktop
 
-Spidey is a native SEO crawler for macOS, Windows, and Linux. It uses Rune for the workspace, Rust for crawling and analysis, and SQLite for local project data. The crawler connects directly over HTTP and HTTPS. **Test connection** checks the current URL from the native crawler.
+Spidey is an open-source desktop crawler for SEO and site audits. Crawl a site, inspect individual URLs, and export the results to CSV. Projects, crawl history, and saved views are stored locally in SQLite.
 
-## Build and open on macOS
+[Download the 0.1.0 preview](https://github.com/razaanstha/spidey/releases/tag/preview-0.1.0) · [All releases](https://github.com/razaanstha/spidey/releases) · [Report an issue](https://github.com/razaanstha/spidey/issues)
 
-Install the Xcode command-line tools (`xcode-select --install`), rustup, and Node.js 24 or later. Run these commands from the repository root.
+## Download and install
 
-```sh
-rustup toolchain install 1.98.1 1.99.1 --profile minimal
-npm run build
-open apps/desktop/dist/Spidey.app
-```
+| Platform | Requirements | Preview download | SHA-256 |
+| --- | --- | --- | --- |
+| macOS | macOS 14 or later, Apple Silicon | [Mac ZIP](https://github.com/razaanstha/spidey/releases/download/preview-0.1.0/Spidey-0.1.0-macos-arm64.zip) | [Checksum](https://github.com/razaanstha/spidey/releases/download/preview-0.1.0/Spidey-0.1.0-macos-arm64.zip.sha256) |
+| Windows | x64 | [Windows ZIP](https://github.com/razaanstha/spidey/releases/download/preview-0.1.0/Spidey-0.1.0-windows-x64.zip) | [Checksum](https://github.com/razaanstha/spidey/releases/download/preview-0.1.0/Spidey-0.1.0-windows-x64.zip.sha256) |
+| Linux | Ubuntu 24.04 or compatible x64 distribution with a working Vulkan driver | [Linux ZIP](https://github.com/razaanstha/spidey/releases/download/preview-0.1.0/Spidey-0.1.0-linux-x64.zip) | [Checksum](https://github.com/razaanstha/spidey/releases/download/preview-0.1.0/Spidey-0.1.0-linux-x64.zip.sha256) |
 
-`npm run open` builds and launches the app. The bundle contains the Rune UI, the native crawler, and the WebKit renderer. It is ad-hoc signed for local use. Cargo fetches dependencies from crates.io and the pinned Rune Git revision. The app uses native macOS binaries at runtime.
+### macOS first launch
 
-Spidey opens a blank Crawl tab whenever you have no projects, including after deleting the last workspace. Use **+** or **⌘T** to open another blank tab. A new tab appears on **Home** after you start a crawl, save crawl settings, a view or a rule, or restore a backup. Enter a URL and select **Start** to name the workspace for the site and begin crawling. Home also lets you enter a domain or URL and select **Open workspace**. Entering another URL on the same host and port from Home reuses that workspace and fills the crawl URL. Every project gets its own tab, crawl history, custom rules, and saved views. You can switch tabs or close a tab while its crawl runs in the background. Tabs for saved workspaces are remembered across app launches. Use **Control–Tab** to cycle through tabs and **⌘1** for Home. Drag to reorder project tabs, open the titlebar dropdown to jump to an overflowed tab, or right-click a tab for close options.
+The preview is ad-hoc signed and has no Apple notarization ticket. Gatekeeper may show **“Apple could not verify ‘Spidey’ is free of malware”** the first time you open it.
 
-Existing crawls, saved views, or custom rules from older versions appear as Saved workspace using the original `~/Library/Application Support/Spider/spider.sqlite` path. New projects live in the `projects` subdirectory of that profile. Set `SPIDER_DATA_DIR` to an absolute directory to use a separate desktop profile.
+1. Save the Mac ZIP and its checksum next to each other. In that folder, run `shasum -a 256 -c Spidey-0.1.0-macos-arm64.zip.sha256` and check for `OK`.
+2. Unzip the download, move `Spidey.app` to **Applications**, and open it.
+3. If Gatekeeper shows the warning, click **Done**. Open **System Settings → Privacy & Security**, scroll to **Security**, click **Open Anyway** for Spidey, and confirm.
 
-## Workspace tools
+macOS saves your approval for that copy of the app. If the button is missing, try opening Spidey again and return to Privacy & Security within an hour. [Apple’s first-launch instructions](https://support.apple.com/en-us/102445#if-you-want-to-open-an-app-that-hasnt-been-notarized-or-is-from-an-unidentified-developer)
 
-- **Back up workspace** saves the current project as a checksummed `.spider.ndjson` file containing crawls, results, and custom rule definitions. Spidey and the web app use the same workspace file format.
-- **Restore workspace** opens the file and asks before replacing the active project’s crawl data and rule definitions. Validation and replacement run in a single SQLite transaction. An invalid backup leaves the current workspace intact.
-- **View → Saved views** saves a table, search, filters, sorting, and columns. Views survive relaunch and stay local to the desktop workspace when you restore a backup.
-- **Custom extraction** and **Custom search** use the Rust rule evaluator. Edit, duplicate, or delete saved rules from the rule list. Under **Sample preview**, use the built-in example, paste HTML, or select a previously crawled page to preview its current response. Start a new crawl to apply the current definitions to HTML pages. Open **Custom** in the analysis group picker to filter or export the stored results.
-- **Crawl settings → Rendering** defaults to **HTML only**. Select **JavaScript (WebKit)** to render successful HTML responses and follow links found in either the original or rendered page. **Save settings** remembers the selection for the project. Each crawl keeps its starting mode when paused and resumed. Pause and resume JavaScript crawls from Crawl history.
-- **Save settings** stores the crawler user agent, robots policy, and rendering mode in the project. Extra request headers and HTTP Basic authentication stay in memory for the current session, apply only to the configured site’s origin, and require **HTML only**. Re-enter them after relaunch to resume a protected crawl.
-- **Crawl history** can delete individual saved crawls. From **Home**, each project's action menu can clear its favicon cache or clear all its saved crawl data. Deleting crawl data requires confirmation and preserves saved views and custom rules.
+### Windows and Linux
+
+Extract the full ZIP. On Windows, open `Spidey/spidey-desktop.exe`. On Linux, run `Spidey/spidey-desktop` from the extracted folder. Keep the bundled `spider-native` executable beside the desktop app.
+
+Preview updates are manual. Download new builds from [GitHub Releases](https://github.com/razaanstha/spidey/releases).
+
+## Start a crawl
+
+1. Open a **Crawl** tab, enter a full URL, and select **Start crawl**. Spidey names a new workspace for the site when the crawl starts.
+2. Search or filter the results. Select a row to inspect redirects, links, metadata, headers, and audit findings in **URL Details**.
+3. Save your table layout and filters under **View → Saved views**, or export the filtered results as CSV.
+
+Use **Home** to reopen saved workspaces and **+** to open a blank tab. Blank tabs appear on Home once you start a crawl or save workspace data. Crawls can continue in the background while you switch tabs.
+
+## Crawl and workspace tools
+
+- **Crawl settings** lets you set the user agent and robots policy. HTML crawling runs on all supported platforms. On macOS, **JavaScript (WebKit)** also follows links added by scripts. Custom headers and HTTP Basic authentication apply to the configured site’s origin, require **HTML only**, and stay in memory for the current session.
+- **Custom extraction** and **Custom search** let you save rules, preview them with sample HTML or a crawled page, and apply them to the next crawl. Find their results in the **Custom** analysis group.
+- **Crawl history** lets you revisit saved crawls and resume paused runs. **Back up workspace** exports crawls, results, and custom rules to a checksummed `.spider.ndjson` file. **Restore workspace** validates the backup before replacing crawl data. Saved views stay in the local workspace.
 
 ## Connect an MCP client
 
-In Spidey, open **Workspace tools → MCP connection → Copy MCP URL**. Paste the URL into your local MCP client's Streamable HTTP server settings. The URL grants read-only access to the open project's crawl data and stays valid for the life of its crawler process. Copy a fresh URL after reopening the project.
+Open **Workspace tools → MCP connection → Copy MCP URL**, then add that URL as a **Streamable HTTP** server in your MCP client. The URL grants read-only access to the project’s crawl data. Keep it private and copy a fresh URL after reopening the project.
 
-Call `search` to discover the methods, schemas and API version. Pass that version as `apiVersion` and a JavaScript function body as `code` to `execute`. The example below returns the five most frequent issue groups from the latest crawl.
+Call `search` for the available methods and API version. Pass that version as `apiVersion` and a JavaScript function body as `code` to `execute`. For example, return the five most frequent issue groups from the latest crawl.
 
 ```js
 const { crawl } = spidey.status();
@@ -41,34 +55,42 @@ const { groups } = spidey.issues({ crawlId: crawl.crawlId });
 return { seed: crawl.seedUrl, issues: groups.slice(0, 5) };
 ```
 
-Scripts can also page through stored URLs with `spidey.urls` and inspect extracted evidence with `spidey.inspect`. Each execution starts a fresh local JavaScript context and reads from a single SQLite snapshot. The runtime exposes the four read methods, caps executions at 16 reads and 128 KiB of output, and applies time and memory limits. Website text returned by the methods is untrusted.
+Use `spidey.urls` to page through stored URLs and `spidey.inspect` to read URL evidence. Each execution reads a single SQLite snapshot. Crawl content returned by these methods is untrusted website data.
 
-For stdio clients, launch the bundled `spider-native` binary with `--mcp --code-mode --database` followed by the absolute path to the project's SQLite file. The `--mcp --database` form exposes the four individual read tools.
+For stdio clients, run the bundled `spider-native` executable with `--mcp --code-mode --database /absolute/path/to/spider.sqlite`. Omit `--code-mode` to expose the four individual read tools.
 
-## Verify and develop
+## Local data
 
-Run `npm test` after building to exercise the packaged crawler, MCP, CSV exports, backup rollback, and workspace UI on local fixtures. The backup compatibility test uses the browser archive codec and migration snapshot in `apps/desktop/tests/fixtures`. Run `npm run test:rust` for crawler, storage, and renderer unit tests.
+| Platform | Default data location |
+| --- | --- |
+| macOS | `~/Library/Application Support/Spider` |
+| Windows | `%LOCALAPPDATA%/Spidey` |
+| Linux | `$XDG_DATA_HOME/spidey`, or `~/.local/share/spidey` |
 
-The native app and packaging live in `apps/desktop` and `scripts`. The crawler, audit rules, and protocol live in `crates`. Append schema changes under `migrations` and update the schema version and compatibility fixture. The analysis labels, SQL snapshots, and visual fixtures live in `packages/workspace`. Update `result-catalog.json` and `native-catalog.generated.json` together for changes to built-in results. The native catalog is a checked-in snapshot from Crawl by Lunover and is maintained here alongside the desktop queries.
+Set `SPIDER_DATA_DIR` to an absolute path to use a separate profile. On macOS, older data in `spider.sqlite` remains available as **Saved workspace**. New projects live under `projects` in the same profile.
 
-Drag a column divider to resize, or focus it and use the arrow keys. Double-click the divider or press Home on it to reset the width. Widths are saved per project. Project tabs and Home use cached site favicons when available.
+## Build from source
 
-URL Details shows the selected response, redirect hops, extracted page metadata, links, resources, image references, identical responses, response headers, cookie attributes, and stored issues. Cookie values are omitted from the Cookies table. Images show status, type, and size where the crawl fetched the image. For JavaScript crawls, Page Metadata shows the WebKit version, how many links appeared only after rendering, and original values when the title, description, H1, or canonical changed. Source snapshots, structured-data validation, Lighthouse, full accessibility audits, spelling and grammar, and n-grams require additional collectors.
+From the repository root, use Node.js 24 or later and install both Rust toolchains with rustup.
 
-The renderer reuses the original document response in an ephemeral WebKit session. It captures the DOM 500 ms after page load, with a 12-second rendering deadline and a 4 MiB limit on original and rendered HTML. A rendering failure leaves the raw crawl result and records the reason in Page Metadata. Crawler robots rules apply to URLs in the crawl queue. Requests initiated inside WebKit use WebKit's own page and resource policies.
+```sh
+rustup toolchain install 1.98.1 1.99.1 --profile minimal
+```
 
-The results table scrolls through the full filtered result set. SQLite serves bounded batches near the viewport, and open tabs keep their own scroll positions. Run `npm run test:scale` against the signed bundle to verify deep scrolling and tab switching with 45,000 local fixture rows and print Rune’s frame timings.
+On Apple Silicon, install the Xcode command-line tools before building the app.
 
-The desktop binary accepts Rune’s `--snap`, `--tree`, and `--script` tooling. For a deterministic populated workspace, use `--scene inspector` with a snapshot or tree capture. It loads the bundled visual fixture.
+```sh
+xcode-select --install
+npm run build
+open apps/desktop/dist/Spidey.app
+```
 
-## Platform downloads
+Use `npm run open` to build and launch in one step. To build a ZIP and checksum, run `npm run bundle` on macOS or `npm run bundle:portable` on Windows or Linux x64. Find the outputs in `apps/desktop/dist/bundles`. The [CI workflow](.github/workflows/desktop.yml) lists the Linux build dependencies.
 
-GitHub Actions builds test downloads for macOS 14+ on Apple Silicon, Windows x64, and Linux x64. Windows and Linux use portable ZIPs. Their crawls use the original HTML. JavaScript rendering uses the WebKit helper included in the Mac build.
+On macOS, run `npm test` after building for packaged app checks, or `npm run test:rust` for Rust tests. On Windows or Linux, run `npm run test:portable` after packaging. For headless Linux, use `xvfb-run -a npm run test:portable` with a Vulkan software driver.
 
-Crawl data lives in the current user's application data folder. Windows uses `%LOCALAPPDATA%/Spidey`. Linux uses `$XDG_DATA_HOME/spidey` or `~/.local/share/spidey`. macOS uses the existing Spider profile described above.
-
-Run `npm run bundle` on macOS or `npm run bundle:portable` on Windows or Linux to build a versioned test ZIP and SHA-256 checksum. Version tags prepare a GitHub Release draft after the platform checks and Mac notarization. [Build requirements and release setup](docs/releasing.md)
+The Rune desktop UI is in [`apps/desktop`](apps/desktop), the Rust crawler and audit logic are in [`crates`](crates), and the build scripts are in [`scripts`](scripts). See the [release guide](docs/releasing.md) for packaging and CI and the [update plan](docs/release-plan.md) for native updates.
 
 ## License
 
-The project uses the MIT license. Notices for the Rune palette, icons, fonts, and scripting runtime ship in the app bundle and are kept in `apps/desktop/assets`. [MIT license](LICENSE)
+[MIT](LICENSE). Third-party notices ship with the app and are available in [`apps/desktop/assets`](apps/desktop/assets).
