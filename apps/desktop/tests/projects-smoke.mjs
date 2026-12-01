@@ -86,11 +86,15 @@ try {
   const errorStack = invalid.find(element => element.key === 'notifications');
   assert.ok(error && errorStack && error.path.startsWith(`${errorStack.path}/`), 'Crawl validation errors use the floating toast stack');
   assert.deepEqual(invalid.find(element => element.key === 'start').rect, start.rect);
+  const previous = JSON.parse(await readFile(join(blankProfile, 'projects.json'), 'utf8'));
+  const firstDraft = previous.last_project_id + 1;
+  const waitForTab = (t, id) => ({ t, type: 'move', key: `project-tab-item-${id}`, wait_s: 10 });
   await render('unused-tabs', [
-    tap(.45, 'new-project-tab'), paste(.8, `${alpha}/unused`), tap(1.05, 'home-tab'),
-    tap(1.3, 'project-website'), paste(1.5, `${alpha}/unused`),
-    tap(1.75, 'open-website-submit'), tap(2.1, 'home-tab'),
-  ], 2.45, blankProfile);
+    waitForTab(.25, firstDraft), tap(.45, 'new-project-tab'),
+    waitForTab(.7, firstDraft + 1), paste(.85, `${alpha}/unused`), tap(1.1, 'home-tab'),
+    tap(1.35, 'project-website'), paste(1.55, `${alpha}/unused`), tap(1.8, 'open-website-submit'),
+    waitForTab(2.05, firstDraft + 2), tap(2.25, 'home-tab'),
+  ], 2.6, blankProfile);
   const unusedLayout = await readTree('unused-tabs');
   const saveError = unusedLayout.find(element => element.text?.includes('Could not save projects.'));
   assert.ok(!saveError, saveError?.text);
